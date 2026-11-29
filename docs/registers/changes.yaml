@@ -438,3 +438,12 @@ changes:
       - CMP-017
       - CMP-018
     resolved_issues: []
+  - id: CHG-042
+    date: '2026-11-30'
+    type: docs
+    summary: 'opengrep の失敗の原因と、PR #24 の変更を台帳に反映'
+    commit: 122c613
+    pr: 26
+    components:
+      - CMP-018
+    resolved_issues: []

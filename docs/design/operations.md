@@ -147,7 +147,7 @@ git status && git diff # 秘密情報が含まれていないことを確認
 `docs/` の変更を `main` にマージすると、ワークフロー `Sync docs to Wiki` が [Wiki](https://github.com/jqit-yukiono/ansible-mac/wiki) を自動で更新します。
 **Wiki 上の編集は次の同期で上書きされる**ため、文書の修正は `docs/` に対して行ってください。
 
-- **確認**: Actions タブで `Sync docs to Wiki` の結果を見る。`github-actions[bot]` がマージした PR では起動しないため（ISS-002）、手動で反映する
+- **確認**: Actions タブで `Sync docs to Wiki` の結果を見る。`github-actions[bot]` がマージした PR では起動しない（`RELEASE_PAT` が使えない状態。ISS-002）。その場合は手動で反映する
 - **手動で反映**: Actions タブから `Sync docs to Wiki` を実行する（`workflow_dispatch`）。または下のコマンド
 - **差分の確認**: Wiki を clone して `--check` を実行する（書き込まない）
 
