@@ -1,0 +1,26 @@
+docs/registers/issues.yaml
+  s_2d92bd0de0c146::t_c6cc7f49208689 17,21-22,24-26
+  s_2d92bd0de0c146::t_e2c511bf6038b2 396-410
+.github/workflows/ci.yml
+  s_2d92bd0de0c146::t_5f623f4756b3e2 33-34
+scripts/update_changes.py
+  s_2d92bd0de0c146::t_1ad1ff676c060c 86-87,90-91,93
+docs/design/testing.md
+  s_2d92bd0de0c146::t_fefcdb5597ab45 372-375
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc0d3fa31a68c35c9ba8f8816a8a1ca5d2056031",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
