@@ -1,0 +1,27 @@
+docs/design/operations.md
+  s_2d92bd0de0c146::t_720be0f596caf1 150
+docs/registers/issues.yaml
+  s_2d92bd0de0c146::t_720be0f596caf1 34,39,42-43,420,426,428
+docs/registers/changes.yaml
+  s_2d92bd0de0c146::t_08653ca58de8dd 441-449
+docs/design/testing.md
+  s_2d92bd0de0c146::t_720be0f596caf1 376
+docs/design/requirements.md
+  s_2d92bd0de0c146::t_720be0f596caf1 122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf2c290068f55420fff2cb519bd5b8febea66ddd",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
