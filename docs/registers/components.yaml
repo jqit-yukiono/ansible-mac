@@ -1,0 +1,111 @@
+---
+# 構成要素の台帳。paths はリポジトリのルートからの相対パス。
+components:
+  - id: CMP-001
+    name: Makefile
+    role: 利用者の入口。プロファイルの選択、前提ツール、npm / uv ツールの導入
+    paths: [Makefile]
+    depends_on: [CMP-002]
+    requirements: [REQ-001, REQ-003, REQ-016, REQ-018, REQ-019, REQ-026]
+  - id: CMP-002
+    name: playbook と Ansible 設定
+    role: role の実行順序とタグ、sudo パスワードの入力、実行設定
+    paths: [site.yml, ansible.cfg, inventory/localhost, requirements.yml]
+    depends_on: [CMP-003]
+    requirements: [REQ-018, REQ-019, REQ-025, REQ-029]
+  - id: CMP-003
+    name: 変数とプロファイル
+    role: 共通セットとプロファイルごとの差分
+    paths: [group_vars/all.yml, vars/dev.yml, vars/personal.yml]
+    depends_on: []
+    requirements: [REQ-001, REQ-002, REQ-014, REQ-028, REQ-031]
+  - id: CMP-004
+    name: homebrew role
+    role: tap / formula / OpenJDK / cask の導入と jenv への登録
+    paths: [roles/homebrew]
+    depends_on: [CMP-003]
+    requirements: [REQ-004, REQ-005, REQ-014, REQ-020, REQ-024, REQ-025, REQ-027, REQ-030]
+  - id: CMP-005
+    name: mas role
+    role: Mac App Store の無料アプリの取得
+    paths: [roles/mas]
+    depends_on: [CMP-004, CMP-003]
+    requirements: [REQ-006, REQ-024]
+  - id: CMP-006
+    name: xcode role
+    role: Xcode の導入後に、Xcode 依存の formula を導入
+    paths: [roles/xcode]
+    depends_on: [CMP-005]
+    requirements: [REQ-007]
+  - id: CMP-007
+    name: pleiades role
+    role: Pleiades All in One の取得
+    paths: [roles/pleiades]
+    depends_on: [CMP-003]
+    requirements: [REQ-008]
+  - id: CMP-008
+    name: filezilla role
+    role: FileZilla の取得
+    paths: [roles/filezilla]
+    depends_on: [CMP-003]
+    requirements: [REQ-008]
+  - id: CMP-009
+    name: macos role
+    role: macOS の設定、ホスト名、/etc/hosts
+    paths: [roles/macos]
+    depends_on: [CMP-002]
+    requirements: [REQ-009, REQ-010, REQ-011, REQ-024, REQ-026]
+  - id: CMP-010
+    name: git role
+    role: Git のグローバル設定
+    paths: [roles/git]
+    depends_on: [CMP-004]
+    requirements: [REQ-012]
+  - id: CMP-011
+    name: dotfiles role
+    role: dotfiles の取得と展開
+    paths: [roles/dotfiles]
+    depends_on: [CMP-004, CMP-010]
+    requirements: [REQ-013, REQ-024]
+  - id: CMP-012
+    name: mcp role
+    role: Claude Code の MCP サーバの登録
+    paths: [roles/mcp]
+    depends_on: [CMP-004, CMP-011]
+    requirements: [REQ-015, REQ-024, REQ-025, REQ-031]
+  - id: CMP-013
+    name: アプリ設定の取り込み
+    role: 現環境のアプリ設定を dotfiles へコピー
+    paths: [scripts/import-app-settings.sh]
+    depends_on: [CMP-011]
+    requirements: [REQ-017]
+  - id: CMP-014
+    name: CI
+    role: 書式・lint・構文・文書の検査
+    paths: [.github/workflows/ci.yml, .yamllint, .ansible-lint, .markdownlint-cli2.jsonc]
+    depends_on: []
+    requirements: [REQ-021, REQ-028]
+  - id: CMP-015
+    name: 版数追従ワークフロー
+    role: Jenkins の通知を受けて、版数の更新 PR を作る
+    paths: [.github/workflows/ansible-mac-update-mac-app-version.yml]
+    depends_on: [CMP-003, CMP-014]
+    requirements: [REQ-022]
+  - id: CMP-016
+    name: PR レビュー後の自動マージ
+    role: Jenkins のレビュー結果を受けて、マージかラベル付けを行う
+    paths: [.github/workflows/copilot-review-handler.yml]
+    depends_on: [CMP-014]
+    requirements: []
+  - id: CMP-017
+    name: Wiki ミラー
+    role: docs/ から Wiki のページを生成して反映
+    paths: [.github/workflows/sync-wiki.yml, scripts/sync_wiki.py]
+    depends_on: [CMP-018]
+    requirements: [REQ-023]
+  - id: CMP-018
+    name: 文書と台帳
+    role: 設計文書、台帳、その検査と変更履歴の生成
+    paths: [docs, scripts/check_docs.py, scripts/update_changes.py, README.md]
+    depends_on: []
+    requirements: [REQ-032, REQ-033]

@@ -2,9 +2,11 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `666591a` 時点） |
+| 文書 ID | DOC-003 |
+| 対象 | `Makefile` `roles` `scripts` `.github/workflows` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
 | 上位文書 | [basic-design.md](basic-design.md)（構成・実行モデル・セキュリティ） |
-| 対象 | `Makefile`、Ansible 設定、変数、各 role、スクリプト、GitHub Actions |
 
 > 値は作成時点のものです。正は各 YAML です。版数（FileZilla / Pleiades）は自動更新されるため、ここには書きません。
 
@@ -41,7 +43,7 @@
 | `ensure-not-root` | `id -u` が 0 なら中止（内部用） | — | — |
 
 `.PHONY` と `help` には `xcode` も載っていますが、`xcode:` のレシピは `Makefile` にありません。
-`make xcode` は何も実行せずに成功します。`mcp` のターゲットは存在しません（[known-issues.md](known-issues.md) の KI-04）。
+`make xcode` は何も実行せずに成功します。`mcp` のターゲットは存在しません（[issues.yaml](../registers/issues.yaml) の ISS-015）。
 
 ### 1.3 プロファイルと部分実行
 
@@ -162,7 +164,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | role | 変数 | 既定値 | 備考 |
 | --- | --- | --- | --- |
 | homebrew | `homebrew_packages` / `homebrew_casks` / `homebrew_taps` / `homebrew_java_packages` | `[]` | |
-| homebrew | `homebrew_upgrade_all` | `false` | **どのタスクも参照していない**（KI-11） |
+| homebrew | `homebrew_upgrade_all` | `false` | **どのタスクも参照していない**（ISS-024） |
 | mas | `mas_apps` | `[]` | |
 | xcode | `xcode_homebrew_packages` | `[]` | |
 | pleiades | `pleiades_enabled` / `pleiades_url` / `pleiades_download_dest` | `false` / `""` / `~/Downloads/pleiades-all-in-one.dmg` | 共通で上書きされる |
@@ -208,7 +210,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 
 - `--check` では実行しません（`when: not ansible_check_mode`）
 - `changed_when: rc == 0` のため、成功すると常に changed になります
-- `rc != 0` かつ標準エラーに `sudo: a password is required` が**含まれない**ときだけ失敗です。含まれる場合は失敗扱いにならず、取得されないまま進みます（KI-06）
+- `rc != 0` かつ標準エラーに `sudo: a password is required` が**含まれない**ときだけ失敗です。含まれる場合は失敗扱いにならず、取得されないまま進みます（ISS-016）
 - ループのラベルは `<name> (<id>)`
 
 ### 4.3 `xcode`
@@ -296,7 +298,7 @@ flowchart TD
 | `macos_key_repeat_rate` | `2` | キーリピート速度 |
 | `macos_key_repeat_delay` | `15` | キーリピート開始までの遅延 |
 | `macos_dock_autohide` | `true` | Dock を自動的に隠す |
-| `macos_dock_icon_size` | `48` | Dock のアイコンサイズ。`osx_defaults` を `type: int` で使っているため、既存値が float だと失敗する（KI-14） |
+| `macos_dock_icon_size` | `48` | Dock のアイコンサイズ。`osx_defaults` を `type: int` で使っているため、既存値が float だと失敗する（ISS-005） |
 | `macos_screenshots_dir` | `~/Desktop/screenshots` | スクリーンショットの保存先 |
 | `macos_hostname_manage` | `true` | ホスト名を管理するか |
 | `macos_hostname_device_name` | `""` | デバイス名の上書き（空なら `hw.model` から判定） |
@@ -317,7 +319,7 @@ flowchart TD
 | Set git core.editor | `core.editor` | 常に |
 
 スコープは `global` です。dotfiles の展開後は `~/.gitconfig` が dotfiles 側のファイルへのリンクに置き換わるため、
-同じキーが二重に管理されます（KI-07）。
+同じキーが二重に管理されます（ISS-017）。
 
 ### 4.8 `dotfiles`
 
@@ -370,40 +372,35 @@ flowchart TD
 
 コピー後は `~/dotfiles` で差分を確認し、秘密情報が無いことを見てからコミットします。
 
-### 5.2 `scripts/sync-wiki.sh`
+### 5.2 `scripts/sync_wiki.py`
 
-`docs/` を、clone 済みの GitHub Wiki のディレクトリへ変換して書き出します。commit と push は呼び出し側（`sync-wiki.yml`）が行います。
+`docs/` を、clone 済みの GitHub Wiki のディレクトリへ生成します。commit と push はしません（`sync-wiki.yml` が行います）。
 
 | 項目 | 内容 |
 | --- | --- |
-| 実行 | `scripts/sync-wiki.sh <wiki-dir>`（`<wiki-dir>` は `<repo>.wiki.git` の clone） |
-| 環境変数 | `DOCS_DIR`（既定 `docs/`）、`GITHUB_REPOSITORY`（既定 `jqit-yukiono/ansible-mac`。URL の生成に使う）、`DOCS_REF`（既定 `main`。リポジトリ上のリンク先の ref） |
-| 定数 | `PAGE_ORDER`（サイドバーの順序。載っていない文書は、末尾にアルファベット順）、`MARKER_ID` と `MARKER`（生成ページの目印） |
-| 出力 | `Home.md`（`docs/README.md` から）、`<name>.md`（`docs/<name>.md` から）、`_Sidebar.md`、`_Footer.md`。いずれも先頭にマーカーの HTML コメントを付ける |
-| 異常終了 | 引数がない、`<wiki-dir>` がない、`docs/README.md` がない、リンク検査に失敗のいずれかで終了コード 1 |
-| 書式 | `shfmt -d -i 2 -ci`・`shellcheck`（CI が検査）、`set -euo pipefail`。bash 4 以降の機能は使わず、`sed -E` / `awk` / `grep -E` は macOS と Linux で共通に動く書き方にする |
+| 実行 | `uv run scripts/sync_wiki.py <wiki-dir> [--check]` |
+| 環境変数 | `GITHUB_REPOSITORY`（既定 `jqit-yukiono/ansible-mac`）、`DOCS_REF`（既定 `main`） |
+| 定数 | `PAGE_ORDER`（サイドバーの順序）、`REGISTER_PAGES`（台帳とページの対応）、`MARKER_ID`（生成ページの目印） |
+| `--check` | 何も書かず、生成結果と `<wiki-dir>` が違えば終了コード 1 |
+| 異常終了 | `<wiki-dir>` がない、リンク先がない。後者では何も書かない |
+| 書き換える範囲 | 生成対象のページだけ。生成対象でなくなったページは、目印があるものだけ削除する |
 
-処理の流れは次のとおりです。
+台帳のページは YAML から表を組み立てます。`visibility: private` の課題は、題名・重大度・状態だけを出します。
 
-1. 引数と `docs/README.md` を確認する
-2. 一時ディレクトリ（`STAGING_DIR`）に、全ページを生成する（`generate_pages`、`build_sidebar`、`build_footer`）
-3. `check_links` で、生成したページのリンクを検査する（コードブロックの外だけ）
-4. 検査を通ったら `publish` で、生成物を `<wiki-dir>` へコピーし、`docs/` から消えたページのうちマーカーがあるものを削除する
-5. 一時ディレクトリを、`trap` で終了時に削除する
+### 5.3 `scripts/check_docs.py`
 
-Markdown リンクの宛先は、次のとおり変換します（`rewrite_links`）。
+`uv run scripts/check_docs.py` で実行します。次を検査し、違反があれば終了コード 1 です。
 
-| 変換前の宛先 | 変換後の宛先 |
-| --- | --- |
-| `../README.md` | リポジトリ上の README の URL（`https://github.com/<repo>/blob/<ref>/README.md`） |
-| `README.md`、`README.md#見出し` | `Home`、`Home#見出し` |
-| `<name>.md`、`<name>.md#見出し` | `<name>`、`<name>#見出し`（`<name>` は英数字・`_`・`-`） |
-| `#見出し`、`https://...` | 変換しない |
-| コードブロックの中 | 変換しない |
+- ID の形式と重複、参照先の無い ID、`components` と `requirements` の相互参照
+- 台帳の必須項目と値の範囲、非公開の課題に詳細が書かれていないこと
+- `components.yaml` のパス、未対応の課題の根拠 `path:line`、要件のテスト ID
+- `README.md` と `docs/` の相対リンクと見出し、文書中の ID
+- `docs/design/` の文書の見出し表（文書 ID、対象、確認日、確認した版）
 
-`check_links` は、変換後のリンクの宛先が、生成したページの名前（`https://` などの外部リンクと `#見出し` を除く）と一致することを確かめます。
-存在しないページや、`.md` やパスを含む宛先が残っていれば失敗します。この検査はインラインコードも区別しないため、
-文書の中でリンクの書き方を説明するときは、括弧付きのリンク記法をコードとして書かないでください。
+### 5.4 `scripts/update_changes.py`
+
+`uv run scripts/update_changes.py [<ref>]`（既定 `origin/main`）で、`changes.yaml` にない commit を追記します。
+日付・件名・PR 番号・変更ファイルだけを使います。既存の項目は書き換えないため、`resolved_issues` は手で追記します。
 
 ## 6. GitHub Actions
 
@@ -418,9 +415,12 @@ Markdown リンクの宛先は、次のとおり変換します（`rewrite_links
 5. `yamllint .`
 6. `shfmt -d -i 2 -ci $(git ls-files '*.sh')`（対象があるときだけ）
 7. `git ls-files -z '*.sh' | xargs -0 -r shellcheck`（`shellcheck` は `ubuntu-latest` に入っているものを使う）
-8. `npx --yes markdownlint-cli2@0.18.1 README.md "docs/*.md"`（設定は `.markdownlint-cli2.jsonc`）
+8. `npx --yes markdownlint-cli2@0.18.1 README.md "docs/**/*.md"`（設定は `.markdownlint-cli2.jsonc`）
 9. `ansible-lint`
 10. `ansible-playbook site.yml --syntax-check`
+11. `pre-commit run --all-files`（`ruff-check` と `ruff-format`）
+12. `python scripts/check_docs.py`
+13. `mmdc` で `README.md` と `docs/` の Mermaid を描画する
 
 ### 6.2 `ansible-mac-update-mac-app-version.yml`
 
@@ -453,9 +453,9 @@ PR 本文には、イベント種別・概要・発火元の Jenkins（`client_p
 
 | 項目 | 内容 |
 | --- | --- |
-| トリガー | `pull_request` と `push`（`main`）。どちらも `docs/**`、`scripts/sync-wiki.sh`、ワークフロー自身の変更に限る。加えて `workflow_dispatch` |
+| トリガー | `pull_request` と `push`（`main`）。どちらも `docs/**`、`scripts/sync_wiki.py`、ワークフロー自身の変更に限る。加えて `workflow_dispatch` |
 | 権限 | 既定は `contents: read`。`sync` ジョブだけ `contents: write` |
-| `validate` ジョブ | `pull_request` のときだけ。空のディレクトリへ出力して、変換とリンク検査を行う。タイムアウト 5 分 |
+| `validate` ジョブ | `pull_request` のときだけ。空のディレクトリへ生成してから `--check` する。タイムアウト 5 分 |
 | `sync` ジョブ | `push` と手動実行のとき。`concurrency.group: sync-wiki`、`cancel-in-progress: false`。タイムアウト 10 分 |
 
 `sync` ジョブのステップは次のとおりです。
@@ -464,8 +464,22 @@ PR 本文には、イベント種別・概要・発火元の Jenkins（`client_p
 | --- | --- | --- |
 | 1 | Checkout | `actions/checkout@v5` |
 | 2 | Clone Wiki | `https://x-access-token:<token>@github.com/<repo>.wiki.git` を `${RUNNER_TEMP}/wiki` へ clone する。`<token>` は `GITHUB_TOKEN`。失敗したら `::error::` で原因の候補を出して終了する |
-| 3 | Generate pages from docs/ | `scripts/sync-wiki.sh "${RUNNER_TEMP}/wiki"` |
+| 3 | Generate pages from docs/ | `python scripts/sync_wiki.py "${RUNNER_TEMP}/wiki"` |
 | 4 | Commit and push | `git status --porcelain` が空なら何もしない。差分があれば `github-actions[bot]` で `docs: <sha7> の docs/ を反映` を commit し、`git push origin HEAD` |
+
+### 6.4 `copilot-review-handler.yml`
+
+流れは [basic-design.md](basic-design.md) の 8.5 を参照してください。
+
+| ジョブ | 条件 | 内容 |
+| --- | --- | --- |
+| `triage` | PR へのコメントで、本文が所定の見出しで始まり、投稿者が `vars.JENKINS_BOT_USERNAME` | `VERDICT`、`codex-hold`、レビュー対象の commit を読み取る |
+| `auto-merge` | 同じリポジトリの open な PR、APPROVE、commit が一致、hold なし | `gh pr merge --squash --delete-branch --auto` |
+| `request-human` | REQUEST_CHANGES | ラベル `needs-human-review` とコメント。予約を外す |
+| `codex-hold-notice` | APPROVE かつ hold | ラベルとコメント。予約を外す |
+| `cancel-auto-merge` | PR への追加の push | 自動マージの予約を外す |
+
+マージのトークンは `RELEASE_PAT` で、空なら `GITHUB_TOKEN` に切り替わります（ISS-002）。
 
 ## 7. lint 設定とコーディング規約
 
@@ -475,6 +489,8 @@ PR 本文には、イベント種別・概要・発火元の Jenkins（`client_p
 | --- | --- |
 | `.yamllint` | `extends: default`。`document-start: enable`、行長 120 は `warning`、`braces` の内側スペースは最大 1、コメントは内容から 1 スペース以上離す、`comments-indentation` は無効、8 進数表記（暗黙・明示とも）を禁止、`truthy` は `.github/workflows/*` で無視 |
 | `.ansible-lint` | `profile: basic`。`ignore-errors` と `risky-shell-pipe` を除外 |
+| `pyproject.toml` | `ruff` の設定（`select = ["E", "F", "W", "I"]`） |
+| `.pre-commit-config.yaml` | `ruff-check`（`--fix`）と `ruff-format` |
 
 `yamllint` では行長が warning ですが、`ansible-lint` は同じ違反を `yaml[line-length]` のエラーとして扱います。そのため、120 文字を超える行は折り返します。
 

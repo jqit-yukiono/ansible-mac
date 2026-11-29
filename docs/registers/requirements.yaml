@@ -1,0 +1,105 @@
+---
+# 要件の台帳。
+#   type  : functional / non-functional
+#   basis : current（既存の実装から逆算した現状） / agreed（合意した目標）
+#   tests : docs/design/testing.md の TC-xx。review は目視の確認
+requirements:
+  - {id: REQ-001, legacy_id: FR-01, type: functional, priority: 必須, basis: current,
+     text: "dev / personal の 2 プロファイルを切り替えて適用できる",
+     components: [CMP-001, CMP-003], tests: [TC-20]}
+  - {id: REQ-002, legacy_id: FR-02, type: functional, priority: 必須, basis: current,
+     text: "共通セットを 1 か所で定義し、プロファイルは差分だけを持つ",
+     components: [CMP-003], tests: [TC-20]}
+  - {id: REQ-003, legacy_id: FR-03, type: functional, priority: 必須, basis: current,
+     text: "前提ツール（Homebrew・Ansible・collection）を導入できる",
+     components: [CMP-001], tests: [TC-06]}
+  - {id: REQ-004, legacy_id: FR-04, type: functional, priority: 必須, basis: current,
+     text: "Homebrew の tap / formula / cask を宣言的に導入できる",
+     components: [CMP-004], tests: [TC-07]}
+  - {id: REQ-005, legacy_id: FR-05, type: functional, priority: 必須, basis: current,
+     text: "OpenJDK を複数バージョン導入し、jenv に登録できる（Apple Silicon では openjdk@8 を除く）",
+     components: [CMP-004], tests: [TC-08]}
+  - {id: REQ-006, legacy_id: FR-06, type: functional, priority: 必須, basis: current,
+     text: "Mac App Store の無料アプリを導入できる",
+     components: [CMP-005], tests: [TC-15]}
+  - {id: REQ-007, legacy_id: FR-07, type: functional, priority: 推奨, basis: current,
+     text: "Xcode 依存の formula を、Xcode の導入後に導入できる",
+     components: [CMP-006], tests: [TC-16]}
+  - {id: REQ-008, legacy_id: FR-08, type: functional, priority: 必須, basis: current,
+     text: "Homebrew で提供されない配布物（Pleiades・FileZilla）を取得できる",
+     components: [CMP-007, CMP-008], tests: [TC-17]}
+  - {id: REQ-009, legacy_id: FR-09, type: functional, priority: 必須, basis: current,
+     text: "macOS の設定（Finder・キー入力・Dock・スクリーンショット）を適用できる",
+     components: [CMP-009], tests: [TC-10]}
+  - {id: REQ-010, legacy_id: FR-10, type: functional, priority: 必須, basis: current,
+     text: "機種・用途・シリアルからホスト名を生成して設定できる",
+     components: [CMP-009], tests: [TC-09]}
+  - {id: REQ-011, legacy_id: FR-11, type: functional, priority: 必須, basis: current,
+     text: "社内 FQDN を内部 VIP に向ける /etc/hosts のエントリを管理できる",
+     components: [CMP-009], tests: [TC-11]}
+  - {id: REQ-012, legacy_id: FR-12, type: functional, priority: 必須, basis: current,
+     text: "Git のグローバル設定を適用できる",
+     components: [CMP-010], tests: [TC-12]}
+  - {id: REQ-013, legacy_id: FR-13, type: functional, priority: 必須, basis: current,
+     text: "dotfiles を取得して展開できる。personal では Vault から秘密情報も復元する",
+     components: [CMP-011], tests: [TC-13]}
+  - {id: REQ-014, legacy_id: FR-14, type: functional, priority: 必須, basis: current,
+     text: "AI アシスタント（Claude・ChatGPT・Codex・Copilot の GUI / CLI）を全プロファイルに導入できる",
+     components: [CMP-003, CMP-004], tests: [TC-07]}
+  - {id: REQ-015, legacy_id: FR-15, type: functional, priority: 必須, basis: current,
+     text: "Claude Code の MCP サーバを一括登録できる（未登録のものだけ）",
+     components: [CMP-012], tests: [TC-14]}
+  - {id: REQ-016, legacy_id: FR-16, type: functional, priority: 推奨, basis: current,
+     text: "npm グローバルパッケージと uv ツールを導入できる（dev のみ）",
+     components: [CMP-001], tests: [TC-18]}
+  - {id: REQ-017, legacy_id: FR-17, type: functional, priority: 推奨, basis: current,
+     text: "現環境のアプリ設定を dotfiles へ取り込める（秘密情報は除外）",
+     components: [CMP-013], tests: [TC-19]}
+  - {id: REQ-018, legacy_id: FR-18, type: functional, priority: 必須, basis: current,
+     text: "対象を絞って部分的に実行できる",
+     components: [CMP-001, CMP-002], tests: [TC-22]}
+  - {id: REQ-019, legacy_id: FR-19, type: functional, priority: 推奨, basis: current,
+     text: "変更を加えずに実行内容を確認できる（ドライラン）",
+     components: [CMP-001, CMP-002], tests: [TC-05]}
+  - {id: REQ-020, legacy_id: FR-20, type: functional, priority: 必須, basis: current,
+     text: "pkg ベースの cask が必要とする sudo を、非対話の実行で通せる",
+     components: [CMP-004], tests: [TC-23]}
+  - {id: REQ-021, legacy_id: FR-21, type: functional, priority: 必須, basis: current,
+     text: "静的検査（書式・lint・構文）を PR と main への push で自動実行する",
+     components: [CMP-014], tests: [TC-01, TC-02, TC-03, TC-04, TC-27, TC-28]}
+  - {id: REQ-022, legacy_id: FR-22, type: functional, priority: 推奨, basis: current,
+     text: "Pleiades / FileZilla の新版を検知し、追従 PR を自動作成する",
+     components: [CMP-015], tests: [TC-24]}
+  - {id: REQ-023, legacy_id: FR-23, type: functional, priority: 推奨, basis: current,
+     text: "docs/ を GitHub Wiki へ一方向に反映する（正本は docs/）。PR では生成とリンクの検査だけを行う",
+     components: [CMP-017], tests: [TC-26]}
+  - {id: REQ-024, legacy_id: NFR-01, type: non-functional, priority: 必須, basis: current,
+     text: "冪等性: 繰り返し実行しても同じ状態に収束する",
+     components: [CMP-004, CMP-005, CMP-009, CMP-011, CMP-012], tests: [TC-21]}
+  - {id: REQ-025, legacy_id: NFR-02, type: non-functional, priority: 必須, basis: current,
+     text: "機密保護: パスワード・トークンをリポジトリ・ログ・設定ファイルに平文で残さない",
+     components: [CMP-002, CMP-004, CMP-012], tests: [TC-25]}
+  - {id: REQ-026, legacy_id: NFR-03, type: non-functional, priority: 必須, basis: current,
+     text: "権限: root で実行しない。sudo は必要な箇所だけで使う",
+     components: [CMP-001, CMP-009], tests: [review]}
+  - {id: REQ-027, legacy_id: NFR-04, type: non-functional, priority: 必須, basis: current,
+     text: "継続性: 個別の cask の失敗で全体を止めない",
+     components: [CMP-004], tests: [TC-07]}
+  - {id: REQ-028, legacy_id: NFR-05, type: non-functional, priority: 必須, basis: current,
+     text: "保守性: 値は変数に 1 回だけ書く。lint が通る。既存の流儀に合わせる",
+     components: [CMP-003, CMP-014], tests: [TC-01, TC-03]}
+  - {id: REQ-029, legacy_id: NFR-06, type: non-functional, priority: 必須, basis: current,
+     text: "可観測性: 実行結果が読みやすい形式で出力される（result_format = yaml）",
+     components: [CMP-002], tests: [review]}
+  - {id: REQ-030, legacy_id: NFR-07, type: non-functional, priority: 必須, basis: current,
+     text: "移植性: macOS 専用。Apple Silicon を前提とし、Intel は一部を分岐で扱う",
+     components: [CMP-004], tests: [TC-08]}
+  - {id: REQ-031, legacy_id: NFR-08, type: non-functional, priority: 必須, basis: current,
+     text: "再現性: Pleiades / FileZilla の版数は固定し、Homebrew と MCP は最新に追従する",
+     components: [CMP-003, CMP-012], tests: [review]}
+  - {id: REQ-032, legacy_id: NFR-09, type: non-functional, priority: 必須, basis: current,
+     text: "運用性: 失敗時の切り分け手順が文書化されている",
+     components: [CMP-018], tests: [review]}
+  - {id: REQ-033, legacy_id: NFR-10, type: non-functional, priority: 必須, basis: current,
+     text: "公開前提: リポジトリは公開。公開してよい情報だけを置く",
+     components: [CMP-018], tests: [review]}

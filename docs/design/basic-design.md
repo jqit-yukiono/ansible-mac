@@ -2,8 +2,11 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `666591a` 時点） |
-| 対応する要件 | [requirements.md](requirements.md)（FR-xx / NFR-xx） |
+| 文書 ID | DOC-002 |
+| 対象 | `site.yml` `ansible.cfg` `inventory` `group_vars` `vars` `roles` `.github/workflows` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
+| 対応する要件 | [requirements.md](requirements.md)（REQ-xxx） |
 | 詳細 | [detailed-design.md](detailed-design.md)（role ごとの処理・変数・ワークフロー） |
 | 設計の理由 | [design-decisions.md](design-decisions.md) |
 
@@ -11,11 +14,11 @@
 
 | # | 方針 | 具体化 |
 | --- | --- | --- |
-| 1 | **宣言的かつ冪等** | Ansible で「あるべき状態」を書き、何度実行しても同じ状態に収束させる（NFR-01） |
-| 2 | **共通 + 差分** | 両プロファイルに共通のものは `group_vars/all.yml` に 1 回だけ書き、プロファイルは差分だけを持つ（FR-02） |
-| 3 | **値は変数、処理は role** | 導入対象や設定値は YAML の変数、手順は role に分ける。対象の追加は変数の編集だけで済ませる（NFR-05） |
-| 4 | **秘密情報を持たない** | リポジトリは公開。パスワードやトークンはリポジトリ・ログ・設定ファイルに平文で残さない（NFR-02、NFR-10） |
-| 5 | **止まらずに進む** | 個別の cask の失敗では全体を止めず、残りを続ける（NFR-04） |
+| 1 | **宣言的かつ冪等** | Ansible で「あるべき状態」を書き、何度実行しても同じ状態に収束させる（REQ-024） |
+| 2 | **共通 + 差分** | 両プロファイルに共通のものは `group_vars/all.yml` に 1 回だけ書き、プロファイルは差分だけを持つ（REQ-002） |
+| 3 | **値は変数、処理は role** | 導入対象や設定値は YAML の変数、手順は role に分ける。対象の追加は変数の編集だけで済ませる（REQ-028） |
+| 4 | **秘密情報を持たない** | リポジトリは公開。パスワードやトークンはリポジトリ・ログ・設定ファイルに平文で残さない（REQ-025、REQ-033） |
+| 5 | **止まらずに進む** | 個別の cask の失敗では全体を止めず、残りを続ける（REQ-027） |
 | 6 | **自動化できない所は手順で補う** | Pleiades / FileZilla の展開、App Store へのサインインなどは [operations.md](operations.md) に手順を書く |
 
 ## 2. システム構成
@@ -72,7 +75,7 @@ SSH は使いません。
 | 共通変数 | `group_vars/all.yml` | 共通セット、Git・dotfiles の設定、Pleiades / FileZilla の取得元 |
 | プロファイル | `vars/dev.yml`, `vars/personal.yml` | 共通セットへの差分。`-e @vars/<profile>.yml` で読み込む |
 | 依存 collection | `requirements.yml` | `community.general`（Homebrew、`osx_defaults`、`git_config` など） |
-| スクリプト | `scripts/import-app-settings.sh`, `scripts/sync-wiki.sh` | 現環境のアプリ設定を dotfiles へ取り込む / `docs/` を Wiki 用に変換する |
+| スクリプト | `scripts/*` | アプリ設定の取り込み（`import-app-settings.sh`）、Wiki の生成（`sync_wiki.py`）、文書の検査と変更履歴の生成（`check_docs.py`、`update_changes.py`） |
 | CI | `.github/workflows/*`, `.yamllint`, `.ansible-lint` | 静的検査、版数追従 PR の自動作成、`docs/` の Wiki ミラー |
 
 ### 2.3 ディレクトリ構成
@@ -100,13 +103,16 @@ ansible-mac/
 │   └── mcp/                  # Claude Code の MCP サーバ登録
 ├── scripts/
 │   ├── import-app-settings.sh   # アプリ設定を dotfiles へ取り込む
-│   └── sync-wiki.sh             # docs/ を Wiki 用に変換する
+│   ├── check_docs.py            # 台帳と文書の検査
+│   ├── sync_wiki.py             # docs/ から Wiki を生成する
+│   └── update_changes.py        # 変更の台帳を生成する
 ├── .github/workflows/
 │   ├── ci.yml                                   # 静的検査
 │   ├── ansible-mac-update-mac-app-version.yml   # 版数追従 PR の自動作成
-│   └── sync-wiki.yml                            # docs/ の Wiki ミラー
+│   ├── sync-wiki.yml                            # docs/ の Wiki ミラー
+│   └── copilot-review-handler.yml               # PR レビュー結果の処理
 ├── .yamllint / .ansible-lint # lint 設定
-└── docs/                     # 本ドキュメント（Wiki にも反映）
+└── docs/                     # 設計（design/）と台帳（registers/）
 ```
 
 ### 2.4 外部システム
@@ -361,7 +367,7 @@ sequenceDiagram
 | role | 状況 | 補足 |
 | --- | --- | --- |
 | `homebrew` | ○ | `update_homebrew: true` のため `brew update` が毎回走る。`jenv add` は新規登録時だけ changed |
-| `mas` | △ | 成功した `mas get` は常に changed と表示される（[known-issues.md](known-issues.md) の KI-06） |
+| `mas` | △ | 成功した `mas get` は常に changed と表示される（[issues.yaml](../registers/issues.yaml) の ISS-016） |
 | `xcode` | ○ | |
 | `pleiades` / `filezilla` | ○ | 取得済みなら何もしない |
 | `macos` | ○ | `defaults` とホスト名は差分があるときだけ変更。`/etc/hosts` は管理ブロックを置換。Finder / Dock の再起動は毎回行うが changed とは数えない |
@@ -394,14 +400,17 @@ dotfiles の `.zprofile` は、展開後の新しいシェルで同じ設定を�
 | 1 | YAML の書式・インデント | `yamllint .` | `.yamllint`（`extends: default`、行長 120 は warning） |
 | 2 | シェルの書式 | `shfmt -d -i 2 -ci` を追跡中の `*.sh` に対して実行 | インデント 2、`case` のインデントあり |
 | 3 | シェルの静的検査 | `shellcheck` を追跡中の `*.sh` に対して実行 | 既定の設定（抑止は該当箇所に理由つきのコメントで書く） |
-| 4 | Markdown の静的検査 | `markdownlint-cli2 README.md "docs/*.md"` | `.markdownlint-cli2.jsonc`（行長 `MD013` は無効、HTML は表の中の `<br>` だけ許可） |
+| 4 | Markdown の静的検査 | `markdownlint-cli2 README.md "docs/**/*.md"` | `.markdownlint-cli2.jsonc`（行長 `MD013` は無効、HTML は表の中の `<br>` だけ許可） |
 | 5 | Ansible の静的検査 | `ansible-lint` | `.ansible-lint`（`profile: basic`、`ignore-errors` と `risky-shell-pipe` を除外） |
 | 6 | Playbook の構文 | `ansible-playbook site.yml --syntax-check` | `requirements.yml` の collection を導入して実行 |
+| 7 | Python の静的検査と書式 | `pre-commit run --all-files`（`ruff`） | `.pre-commit-config.yaml`、`pyproject.toml` |
+| 8 | 台帳と文書 | `python scripts/check_docs.py` | ID、参照、必須項目、パス、リンク、見出し表 |
+| 9 | Mermaid の描画 | `mmdc`（`@mermaid-js/mermaid-cli`、版は固定） | `README.md` と `docs/` の図 |
 
 macOS のランナーは使わないため、実機での適用（`defaults`、Homebrew、MAS）は CI では検証されません
 （[testing.md](testing.md) を参照）。
 
-`hadolint`（Dockerfile）と `bandit`（Python）は、このリポジトリに対象のファイルがないため導入していません。対象のファイルを追加するときに、CI へ足します。
+`hadolint`（Dockerfile）は、対象のファイルがないため導入していません。Python は文書用のスクリプトだけで、`ruff` で検査します（`bandit` は未導入）。
 
 ### 8.2 版数の自動追従
 
@@ -423,7 +432,7 @@ sequenceDiagram
     J->>N: 配布物をダウンロードして格納
     J->>G: POST /dispatches (update-filezilla または update-pleiades)
     G->>G: workflow が group_vars/all.yml を更新して PR を作成
-    O->>G: PR をレビューしてマージ
+    Note over G,O: PR はレビュー (8.5) を経てマージ
   else 変更なし
     J-->>J: 何もしない
   end
@@ -438,54 +447,93 @@ sequenceDiagram
 | 差分なしのとき | PR を作らない |
 | 必要な Secrets | `RELEASE_PAT`（`repo` スコープの PAT）。`GITHUB_TOKEN` で作った PR では追従する CI が起動しないため |
 | 並行実行 | イベント種別ごとに `concurrency` を分け、実行中のジョブは取り消さない |
-| マージ | 自動では行わない。オーナーがレビューしてマージする |
+| マージ | このワークフローはマージしない。PR は 8.5 のレビューの流れに乗る |
 
 Jenkins 側が dispatch に失敗してもミラー自体は成功として扱われます。逆にこのリポジトリ側で失敗しても、
-Jenkins には伝わりません。`RELEASE_PAT` が未登録の間は毎回失敗していました（2026-10-24 に登録して解消）。PAT が失効した場合も、同じ状態になります。
-失敗の検知は、[known-issues.md](known-issues.md) の改善候補に挙げています。
+Jenkins には伝わりません。`RELEASE_PAT` が未登録、空、失効のいずれでも失敗します。現在の状態は [issues.yaml](../registers/issues.yaml) の ISS-001、失敗の検知は ISS-022 です。
 
 ### 8.3 品質ゲートの現状
 
 `main` にはブランチ保護があります（2026-11-03 に設定）。
 
 - PR を必須にします（承認数は 0）。force push と削除は禁止します
-- 必須チェックは `Format, Indent, Static Check`（`yamllint`、`shfmt`、`shellcheck`、`markdownlint-cli2`、`ansible-lint`、構文チェック）だけです。`Validate Wiki pages` は `docs/` などを変えた PR でしか動かないため、必須にしません
+- 必須チェックは `Format, Indent, Static Check`（8.1 のジョブ）だけです。`Validate Wiki pages` は `docs/` などを変えた PR でしか動かないため、必須にしません
 - 管理者には強制しません。緊急時は管理者が回避できます
 
-CI は、すべて通っています（2026-11-03 時点）。
+CI は、`main` に push された commit で通っています（2026-11-05 の `7bb4683`）。その後の状況は ISS-002 を参照してください。
 
 ### 8.4 Wiki ミラー
 
-`docs/` を GitHub Wiki へ一方向に反映します（ワークフロー `sync-wiki.yml`、変換は `scripts/sync-wiki.sh`）。
+`docs/` を GitHub Wiki へ一方向に反映します（ワークフロー `sync-wiki.yml`、生成は `scripts/sync_wiki.py`）。
 正本は `docs/` で、Wiki 上の編集は次の同期で上書きされます。Wiki は別リポジトリで、PR レビューや CI の対象外のため、
 レビューは `docs/` への PR で行い、Wiki は読むための入口として使います。
 
 | 項目 | 内容 |
 | --- | --- |
-| トリガー | `docs/**`、`scripts/sync-wiki.sh`、ワークフロー自身の変更を `main` へ push したとき。手動実行（`workflow_dispatch`）も可 |
-| PR での検査 | 同じ変更を含む PR では `validate` ジョブが、変換とリンクの検査だけを行う（Wiki には書かない） |
-| ページの対応 | `docs/README.md` は `Home`、`docs/<name>.md` は `<name>`。`_Sidebar.md`（日本語の見出し付き）と `_Footer.md` を生成する |
-| リンクの変換 | `<name>.md` は `<name>`、`<name>.md#見出し` は `<name>#見出し`、`../README.md` はリポジトリ上の URL にする。コードブロックの中は変換しない |
-| 失敗させる条件 | 存在しないページ、またはファイルパスのリンクが残るとき。Wiki には何も書かずに終了する |
+| トリガー | `docs/**`、`scripts/sync_wiki.py`、ワークフロー自身の変更を `main` へ push したとき。手動実行（`workflow_dispatch`）も可 |
+| PR での検査 | `validate` ジョブが、空のディレクトリへの生成とリンクの検査、`--check` での再確認を行う（Wiki には書かない） |
+| ページの対応 | `docs/README.md` は `Home`、`docs/AGENTS.md` と `docs/design/<name>.md` は同じ名前のページ。台帳は `known-issues`、`changes`、`requirements-register`、`components` のページにする。`_Sidebar.md` と `_Footer.md` を生成する |
+| リンクの変換 | ページになる文書と台帳へのリンクはページ名に、それ以外のリポジトリ内のファイルは GitHub 上の URL にする。コードブロックの中は変換しない |
+| 失敗させる条件 | リンク先が存在しないとき。Wiki には何も書かずに終了する |
 | 管理対象の判別 | 生成したページの先頭に、マーカーの HTML コメントを入れる。`docs/` から消えたページは、マーカーがあるものだけ削除する。手で作ったページには触らない |
 | 認証 | `GITHUB_TOKEN`（`contents: write`）だけ。初回の同期で、これだけで書き込めることを確認済み（2026-10-24）。PAT は使わず、Secrets にあっても無視する |
 | 前提 | Wiki の最初のページが作成済みであること。未作成だと `<repo>.wiki.git` が存在せず、clone に失敗する |
 | 同時実行 | `concurrency` で直列化し、実行中のジョブは取り消さない |
 | 差分がないとき | commit も push もしない |
 
-ページ名は、`requirements` のような ASCII の文書名です。日本語の名称は、サイドバーの見出しで補います。
+ページ名は、`requirements` のような ASCII の文書名です（以前と同じ名前を使います）。日本語の名称は、サイドバーの見出しで補います。
 設計の理由は [design-decisions.md](design-decisions.md) の ADR-15 を参照してください。
+
+### 8.5 PR のレビューとマージ
+
+同じリポジトリの PR は、Jenkins（`ansible-mac-pr-review`）がレビューしてコメントを投稿し、`copilot-review-handler.yml` がそのコメントを処理します。
+
+```mermaid
+stateDiagram-v2
+  [*] --> レビュー待ち: PR を作成 / push
+  レビュー待ち --> マージ予約: VERDICT APPROVE
+  レビュー待ち --> 人の対応: VERDICT REQUEST_CHANGES
+  レビュー待ち --> 人の対応: APPROVE かつ codex-hold
+  マージ予約 --> レビュー待ち: 追加の push で予約を解除
+  マージ予約 --> マージ済み: 必須チェックが成功
+  人の対応 --> レビュー待ち: 修正を push
+  マージ済み --> [*]
+```
+
+APPROVE の PR は、人の操作を待たずに squash マージされます。ドラフトの PR はマージされません。
 
 ## 9. 運用設計の要点
 
-- 反映は「YAML を編集 → `make check-*` ではなく実機で再実行」が基本です。ドライランには制約があります（KI-02）。
+- 反映は「YAML を編集 → 実機で再実行」が基本です。ドライランには制約があります（ISS-007）。
 - 版数の更新は、自動（Jenkins → PR）と手動（`group_vars/all.yml` を編集）の 2 通りです。
-- `docs/` の変更は、`main` にマージされると Wiki へ自動で反映されます（8.4）。
+- `docs/` の変更は、`main` にマージされると Wiki へ反映されます（8.4）。
 - 変更は作業ブランチから PR を作り、squash マージします（コミットメッセージは `<type>: <日本語の説明>`）。
 - 手順とトラブルシューティングは [operations.md](operations.md) にまとめています。
 
-## 10. 設計上の制約と既知の課題
+## 10. 単一障害点
 
-設計に由来する制約と、確認済みの不具合は [known-issues.md](known-issues.md) にまとめています。
-特に、部分実行ターゲットがプロファイルを引き継がない点（KI-03）と、Dock の設定で `macos` role が止まりうる点（KI-14）は、
-運用に影響するため一読してください。
+| 対象 | 止まると起きること | 代わりの手段（現状） |
+| --- | --- | --- |
+| 社内 Nexus | Pleiades / FileZilla を取得できない | 配布元から手動で取得する。`*_url` を一時的に差し替える |
+| Jenkins | 新版の通知と PR のレビューが止まる | 版数は手動で更新する。PR は手動でマージする |
+| `RELEASE_PAT` | 版数の追従 PR が作られない | 手動で版数を更新する（operations.md の 4.2） |
+| GitHub（このリポジトリと dotfiles） | 取得と更新ができない | 手元の clone で実行する（`dotfiles` role の更新は失敗する） |
+| Vault | 秘密情報を復元できない | 代わりの手段は定めていない |
+| オーナーのアカウント | 管理操作ができない | 代わりの手段は定めていない |
+
+可用性の目標値は定めていません。個人の Mac への適用なので、冗長化はしていません。
+
+## 11. 見送った案
+
+| 案 | 見送った理由 | 参照 |
+| --- | --- | --- |
+| GitHub Actions の cron で Nexus を監視する | 検知を Jenkins に集約した | ADR-05 |
+| `--ask-become-pass` でパスワードを渡す | askpass が有効にならなかった | ADR-03 |
+| Wiki への push に PAT を使う | push が 403 になった | ADR-15 |
+| `yaml` コールバック | サポートされる出力方法へ移行した | ADR-14 |
+| CI の `hadolint` | 対象のファイルがない | 8.1 |
+
+## 12. 既知の課題
+
+設計に由来する制約と不具合は [issues.yaml](../registers/issues.yaml) にまとめています。
+運用に影響が大きいのは、部分実行がプロファイルを引き継がない点（ISS-006）と、Dock の設定で `macos` role が止まりうる点（ISS-005）です。

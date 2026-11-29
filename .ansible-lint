@@ -1,5 +1,8 @@
 ---
 profile: basic
+# docs/registers/requirements.yaml is a requirements register, not a Galaxy requirements file.
+exclude_paths:
+  - docs/registers/
 skip_list:
   - ignore-errors
   - risky-shell-pipe

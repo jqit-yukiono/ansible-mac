@@ -2,9 +2,11 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `666591a` 時点） |
-| 対象 | セットアップ、日常運用、版数の更新、変更の進め方、トラブルシューティング |
-| 関連 | 仕組みは [basic-design.md](basic-design.md)、既知の不具合は [known-issues.md](known-issues.md) |
+| 文書 ID | DOC-005 |
+| 対象 | `Makefile` `site.yml` `scripts` `.github/workflows` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
+| 関連 | 仕組みは [basic-design.md](basic-design.md)、既知の不具合は [issues.yaml](../registers/issues.yaml) |
 
 ## 1. 事前準備
 
@@ -55,7 +57,7 @@
 | --- | --- | --- |
 | Pleiades のインストール | `dev` | `~/Downloads/pleiades-*.dmg` を開いてインストールする |
 | FileZilla の配置 | 共通 | `~/Downloads/FileZilla_*.app.tar.bz2` を展開し、`.app` を `/Applications` へ移動する |
-| 秘密情報の復元 | `dev` | Vault にログインし、`cd ~/dotfiles && ./install.sh --restore-secrets` を実行する（KI-08）。`personal` は自動 |
+| 秘密情報の復元 | `dev` | Vault にログインし、`cd ~/dotfiles && ./install.sh --restore-secrets` を実行する（ISS-018）。`personal` は自動 |
 | 新しいシェルを開く | 共通 | dotfiles の `.zprofile` が Homebrew の PATH などを設定する |
 | MCP の確認 | 共通 | `claude mcp list` で、登録されたサーバと接続状態を確認する |
 | Xcode 依存 formula | `dev` | `swiftlint` が入っていなければ、Xcode の導入後に `make dev` を再実行する |
@@ -72,13 +74,13 @@ make dev        # または make personal
 
 ### 3.2 部分的に実行する
 
-`make <target>` の部分実行はプロファイルを引き継ぎません（KI-03）。プロファイルを保つには `ansible-playbook` を直接使います。
+`make <target>` の部分実行はプロファイルを引き継ぎません（ISS-006）。プロファイルを保つには `ansible-playbook` を直接使います。
 
 | 対象 | 推奨コマンド | 補足 |
 | --- | --- | --- |
 | Homebrew | `ansible-playbook site.yml --tags homebrew -e @vars/dev.yml` | `xcode` role も実行される |
 | App Store | `ansible-playbook site.yml --tags mas -e @vars/dev.yml` | |
-| Xcode 依存 formula | `ansible-playbook site.yml --tags xcode -e @vars/dev.yml` | `make xcode` は何もしない（KI-04） |
+| Xcode 依存 formula | `ansible-playbook site.yml --tags xcode -e @vars/dev.yml` | `make xcode` は何もしない（ISS-015） |
 | Pleiades | `ansible-playbook site.yml --tags pleiades -e @vars/dev.yml` | `dev` のみ有効 |
 | FileZilla | `make filezilla` | 共通で有効 |
 | macOS 設定 | `ansible-playbook site.yml --tags macos -e @vars/dev.yml` | プロファイルを付けないとホスト名の用途名が消える |
@@ -92,7 +94,7 @@ make dev        # または make personal
 
 ### 3.3 ドライランを使う
 
-`make check-dev` / `make check-personal` は、全体では完走しません（KI-02）。role を絞って使ってください。
+`make check-dev` / `make check-personal` は、全体では完走しません（ISS-007）。role を絞って使ってください。
 
 ```bash
 # パスワード入力を省略し、git role だけを確認する例
@@ -145,22 +147,32 @@ git status && git diff # 秘密情報が含まれていないことを確認
 `docs/` の変更を `main` にマージすると、ワークフロー `Sync docs to Wiki` が [Wiki](https://github.com/jqit-yukiono/ansible-mac/wiki) を自動で更新します。
 **Wiki 上の編集は次の同期で上書きされる**ため、文書の修正は `docs/` に対して行ってください。
 
-- **確認**: Actions タブで `Sync docs to Wiki` の結果を見る。PR では `Validate Wiki pages` が、変換とリンクを検査する
+- **確認**: Actions タブで `Sync docs to Wiki` の結果を見る。`github-actions[bot]` がマージした PR では起動しないため（ISS-002）、手動で反映する
 - **手動で反映**: Actions タブから `Sync docs to Wiki` を実行する（`workflow_dispatch`）。または下のコマンド
-- **ローカルで試す**: 空のディレクトリへ出力して、変換結果とリンク検査を確認する（Wiki には書かない）
+- **差分の確認**: Wiki を clone して `--check` を実行する（書き込まない）
 
 ```bash
 gh workflow run sync-wiki.yml --repo jqit-yukiono/ansible-mac    # 手動で反映
-mkdir -p /tmp/wiki-check && scripts/sync-wiki.sh /tmp/wiki-check   # ローカルで試す
+git clone https://github.com/jqit-yukiono/ansible-mac.wiki.git /tmp/ansible-mac-wiki
+uv run scripts/sync_wiki.py /tmp/ansible-mac-wiki --check          # 差分の確認
 ```
 
-`docs/` 内のリンクは、`xxx.md`、`xxx.md#見出し`、`../README.md` の形だけを使います。
-文書を追加・改名したときは、`scripts/sync-wiki.sh` の `PAGE_ORDER`（サイドバーの順序）も直します。
+`docs/` 内のリンクは、リポジトリ内の相対パスで書きます。
+文書を追加・改名したときは、`scripts/sync_wiki.py` の `PAGE_ORDER`（サイドバーの順序）も直します。
 前提として、Wiki の最初のページが作成済みであること。
 
 書き込みは `GITHUB_TOKEN` だけで行います（初回の同期で確認済み）。PAT は使わないため、Secrets に登録する必要はありません。
 かつては `WIKI_TOKEN` を優先する作りでしたが、登録された PAT で push が 403 になり、同期が失敗したため、やめました（ADR-15）。
 失敗時の対処は、6 章のトラブルシューティングを参照してください。
+
+### 3.8 課題と変更の記録
+
+| 場面 | すること |
+| --- | --- |
+| 弱点や不具合を見つけた | `issues.yaml` に次の番号で追加する。未修正のセキュリティ課題は `visibility: private` にして、詳細はリポジトリの外に書く |
+| 直し始めた / 直した | `status` を `fixing` / `fixed` にして、`prs` に PR 番号を書く。項目は削除しない |
+| 非公開の課題を直した | 詳細を公開側へ移し、`visibility` を外してよい |
+| PR をマージした | `uv run scripts/update_changes.py` を実行し、`resolved_issues` を追記して PR にする |
 
 ## 4. 版数の更新（Pleiades / FileZilla）
 
@@ -219,13 +231,15 @@ echo '{"event_type":"update-pleiades","client_payload":{"release":"<リリース
    ansible-lint                                   # 要インストール（brew install ansible-lint）
    shfmt -d -i 2 -ci scripts/*.sh
    shellcheck scripts/*.sh                        # 要インストール（brew install shellcheck）
-   npx --yes markdownlint-cli2@0.18.1 README.md "docs/*.md"
+   npx --yes markdownlint-cli2@0.18.1 README.md "docs/**/*.md"
+   pre-commit run --all-files
+   uv run scripts/check_docs.py
    ```
 
 3. コミットメッセージは `<type>: <日本語の説明>` にします（`feat` / `fix` / `chore` / `docs` / `refactor` / `test` / `style` / `perf`）
 4. push して PR を作ります。CI の結果を確認します。すべて通ることを見てください
 5. squash マージします
-6. 設計に関わる変更なら、[docs/README.md](README.md) の「更新ルール」に従って文書も更新します
+6. 設計に関わる変更なら、[AGENTS.md](../AGENTS.md) の「更新の約束」に従って文書も更新します
 
 ## 6. トラブルシューティング
 
@@ -236,23 +250,22 @@ echo '{"event_type":"update-pleiades","client_payload":{"release":"<リリース
 | `Error running command 'install' on app '<app-id>':`（以降が空） | App Store の状態 | App Store アプリでサインインしているか、利用規約・支払い情報の確認が残っていないか、`mas config` で `store` / `region` が表示されるかを確認する。`mas list` が固まる場合は App Store アプリを開いて状態を直すか `mas reset` を実行する。直したら `make mas` を再実行する |
 | `command not found: brew` / `ansible-playbook` | PATH に Homebrew がない | `eval "$(/opt/homebrew/bin/brew shellenv)"` を実行する |
 | `Do not run this Makefile with sudo.` | root で実行した | `sudo` を外して実行する |
-| `make xcode` が何も起きない | ターゲットがない（KI-04） | `ansible-playbook site.yml --tags xcode -e @vars/dev.yml` |
-| `make macos` の後にホスト名が変わった | プロファイルが引き継がれない（KI-03） | `ansible-playbook site.yml --tags macos -e @vars/dev.yml` で戻す |
-| `make pleiades` で何も取得されない | `pleiades_enabled` が `false`（KI-03） | `ansible-playbook site.yml --tags pleiades -e @vars/dev.yml` |
-| `Type mismatch. Type in defaults: float` | Dock の `tilesize` が float で保存されている（KI-14） | `defaults delete com.apple.dock tilesize` を実行して再実行する |
-| `--check` で `object of type 'dict' has no attribute 'path'` | check モードで askpass の一時ディレクトリが作られない（KI-02） | パスワードを空にして実行する。ただし `/etc/hosts` のタスクが失敗する |
-| `--check` で `sudo: a password is required`（`/etc/hosts`） | 昇格に必要なパスワードがない（KI-02） | role を絞った `--check` を使う（3.3 を参照） |
+| `make xcode` が何も起きない | ターゲットがない（ISS-015） | `ansible-playbook site.yml --tags xcode -e @vars/dev.yml` |
+| `make macos` の後にホスト名が変わった | プロファイルが引き継がれない（ISS-006） | `ansible-playbook site.yml --tags macos -e @vars/dev.yml` で戻す |
+| `make pleiades` で何も取得されない | `pleiades_enabled` が `false`（ISS-006） | `ansible-playbook site.yml --tags pleiades -e @vars/dev.yml` |
+| `Type mismatch. Type in defaults: float` | Dock の `tilesize` が float で保存されている（ISS-005） | `defaults delete com.apple.dock tilesize` を実行して再実行する |
+| `--check` で `object of type 'dict' has no attribute 'path'` | check モードで askpass の一時ディレクトリが作られない（ISS-007） | パスワードを空にして実行する。ただし `/etc/hosts` のタスクが失敗する |
+| `--check` で `sudo: a password is required`（`/etc/hosts`） | 昇格に必要なパスワードがない（ISS-007） | role を絞った `--check` を使う（3.3 を参照） |
 | `curl: (22) The requested URL returned error: 404` | Nexus に該当の版数・ファイルがない、または到達できない | 4.2 の `curl -sfI` で URL を確認する。`*_version` / `*_release` を Nexus の内容に合わせる |
 | FileZilla が Intel Mac で動かない | 取得するのは arm64 用 | `filezilla_filename` と `filezilla_url` を x86 用（`..._macos-x86.app.tar.bz2`）に差し替える。Nexus にも x86 用が格納されている（2026-10-24 に確認） |
 | `claude CLI が見つからないため MCP 登録をスキップします` | `claude-code` cask が未導入、または PATH にない | `homebrew` を実行して導入し、新しいシェルで `mcp` を再実行する |
-| MCP サーバが認証エラー、または起動しない | `~/.secrets.env` がない（KI-08）、または Docker がない（KI-09） | 2.2 の手順で復元する。`claude mcp list` で状態を見る |
+| MCP サーバが認証エラー、または起動しない | `~/.secrets.env` がない（ISS-018）、または Docker がない（ISS-019） | 2.2 の手順で復元する。`claude mcp list` で状態を見る |
 | MCP の定義を変えたのに反映されない | 登録済みは更新しない仕様 | `claude mcp remove <name> --scope user` の後に再実行する |
 | CI が赤い | 新しい lint 違反、または CI の環境の変化 | ログで違反箇所を確認する。`Install Ansible collections` で Python の `AttributeError` が出る場合は、`ci.yml` の `python-version` が ansible-core の未対応の版に解決されている。対応する版に固定する（現在は `3.13`） |
-| 更新ワークフローが失敗する。未登録のときは `Input required and not supplied: token` | `RELEASE_PAT` が未登録、または失効している | 4.1 の手順で登録・更新する。取り残された更新は、4.3 の dispatch で最新の版を指定して反映する（失敗した実行の再実行は、30 日を過ぎるとできない） |
-| 中断した後、`ansible.*askpass` というディレクトリが残っている | クリーンアップされなかった（KI-10） | `ls -d "${TMPDIR%/}"/ansible.*askpass` で確認し、内容を見て削除する |
+| 更新ワークフローが失敗する。未登録のときは `Input required and not supplied: token` | `RELEASE_PAT` が未登録、空、または失効している（ISS-001） | 4.1 の手順で登録・更新する。取り残された更新は、4.3 の dispatch で最新の版を指定して反映する（失敗した実行の再実行は、30 日を過ぎるとできない） |
 | `Sync docs to Wiki` が `Wiki を clone できません` で失敗 | Wiki の最初のページが未作成、または `GITHUB_TOKEN` の権限が足りない | Web 画面で Wiki の最初のページを作る。`Permission ... denied`（403）のときは、ワークフローの `permissions: contents: write` と、リポジトリの Settings にある Actions の Workflow permissions を確認する |
-| PR の `Validate Wiki pages` が `link to a missing page` / `relative file link remains` で失敗 | `docs/` 内のリンクが、Wiki に変換できない形 | リンクを `xxx.md`、`xxx.md#見出し`、`../README.md` の形にする。存在しない文書へのリンクを直す。リンク記法をコードとして書いている箇所は、書き方を変える |
-| Wiki の表示が `docs/` と違う | Wiki 上で直接編集した（次の同期で上書きされる） | `docs/` を直し、`Sync docs to Wiki` を手動で実行して戻す |
+| PR の `Validate Wiki pages` が `broken link` で失敗 | `docs/` 内のリンク先がない | 相対パスを直す。`uv run scripts/check_docs.py` で場所を確認する |
+| Wiki の表示が `docs/` と違う | 同期が起動していない（ISS-002）、または Wiki 上で直接編集した | `Sync docs to Wiki` を手動で実行する |
 
 ## 7. 元に戻す
 

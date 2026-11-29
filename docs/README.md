@@ -1,85 +1,73 @@
 # ドキュメント
 
-ansible-mac の要件・設計・運用をまとめたドキュメントです。リポジトリの入口は [README](../README.md) です。
+ansible-mac の要件・設計・運用と、課題・変更の台帳です。リポジトリの入口は [README](../README.md) です。
+AI が読むときは、[AGENTS.md](AGENTS.md) から始めてください。
 
-## 文書一覧
+## 全体像
 
-| 文書 | 内容 |
+`make` から Ansible を実行し、手元の Mac（`localhost`）にアプリと設定を適用します。
+プロファイルは `dev` と `personal` の 2 つで、共通セットに差分を足します。
+
+```mermaid
+flowchart LR
+  owner(["オーナー"]) --> make["make dev / personal"]
+  make --> play["ansible-playbook site.yml"]
+  play --> roles["roles"]
+  roles --> mac["この Mac"]
+  roles --> ext["Homebrew / App Store<br/>Nexus / dotfiles / Claude Code"]
+  jenkins["Jenkins"] -->|"版数の通知、PR のレビュー"| gh["GitHub"]
+  gh -->|"docs/ を生成"| wiki["Wiki"]
+```
+
+## いまの状態を知る
+
+| 知りたいこと | 見るもの |
 | --- | --- |
-| [requirements.md](requirements.md) | **要件定義書**。背景と目的、スコープ、機能 / 非機能要件、制約、受入基準、リスク |
-| [basic-design.md](basic-design.md) | **基本設計書**。構成、実行モデル、変数とプロファイルの設計、権限・セキュリティ、外部インタフェース、CI/CD |
-| [detailed-design.md](detailed-design.md) | **詳細設計書**。`Makefile`、変数一覧、role ごとの処理、スクリプト、GitHub Actions、コーディング規約 |
-| [catalog.md](catalog.md) | 導入対象カタログ。formula / cask / App Store アプリ / MCP サーバ / 管理対象の設定 |
-| [operations.md](operations.md) | 運用手順書。セットアップ、日常運用、版数の更新、変更の進め方、トラブルシューティング |
-| [testing.md](testing.md) | テスト・品質。検証方針、CI、テストケース、冪等性の確認 |
-| [design-decisions.md](design-decisions.md) | 設計判断記録（ADR）。なぜそうなっているか |
-| [known-issues.md](known-issues.md) | 既知の課題と改善候補 |
+| 未対応の弱点と不具合 | [課題の台帳](registers/issues.yaml)（Wiki では重大度ごとの一覧） |
+| 最近の変更 | [変更の台帳](registers/changes.yaml) |
+| 要件と構成要素 | [要件の台帳](registers/requirements.yaml)、[構成要素の台帳](registers/components.yaml) |
+
+## 設計文書
+
+| ID | 文書 | 内容 |
+| --- | --- | --- |
+| DOC-001 | [requirements.md](design/requirements.md) | 要件定義（目的、範囲、利用者、制約、受け入れの確認） |
+| DOC-002 | [basic-design.md](design/basic-design.md) | 基本設計（構成、理由、見送った案、単一障害点） |
+| DOC-003 | [detailed-design.md](design/detailed-design.md) | 詳細設計（構造、処理の流れ、設定、失敗時の動き） |
+| DOC-008 | [data-model.md](design/data-model.md) | データモデルと、情報ごとの正本 |
+| DOC-009 | [qa.md](design/qa.md) | なぜ・なに |
+| DOC-004 | [catalog.md](design/catalog.md) | 導入対象の一覧 |
+| DOC-005 | [operations.md](design/operations.md) | 運用手順、トラブルシューティング、戻し方 |
+| DOC-006 | [testing.md](design/testing.md) | テストと検証の記録 |
+| DOC-007 | [design-decisions.md](design/design-decisions.md) | 設計判断の記録（ADR） |
 
 ## 目的別の読み方
 
 | やりたいこと | 読む文書 |
 | --- | --- |
-| 初めて使う | [README](../README.md) → [operations.md](operations.md) の 1・2 章 |
-| 仕組みを理解する | [basic-design.md](basic-design.md) → [detailed-design.md](detailed-design.md) |
-| 何が入るかを知る | [catalog.md](catalog.md) |
-| 目的やスコープを確認する | [requirements.md](requirements.md) |
-| パッケージや role を変更する | [operations.md](operations.md) の 3・5 章 → [detailed-design.md](detailed-design.md) → [testing.md](testing.md) |
-| 困ったとき | [operations.md](operations.md) の 6 章 → [known-issues.md](known-issues.md) |
-| なぜこうなっているかを知る | [design-decisions.md](design-decisions.md) |
-
-## 文書の関係
-
-```mermaid
-flowchart LR
-  req["requirements.md<br/>要件定義"] --> basic["basic-design.md<br/>基本設計"]
-  basic --> detail["detailed-design.md<br/>詳細設計"]
-  detail --> code["実装<br/>Makefile, site.yml, roles, vars"]
-  req -.->|"TC で検証"| test["testing.md<br/>テスト"]
-  basic -.-> adr["design-decisions.md<br/>設計判断"]
-  code -.-> cat["catalog.md<br/>導入対象"]
-  test -.-> ki["known-issues.md<br/>既知の課題"]
-  ops["operations.md<br/>運用手順"]
-```
-
-## GitHub Wiki
-
-`docs/` は [GitHub Wiki](https://github.com/jqit-yukiono/ansible-mac/wiki) にも自動で反映されます。**正本は `docs/` で、反映は一方向**です。Wiki 上で編集しても、次の同期で上書きされます。
-
-- `docs/` の変更を `main` にマージすると、ワークフロー `Sync docs to Wiki` が Wiki を更新します
-- `docs/README.md` が Wiki の `Home` に、それ以外は同じ名前のページになります。サイドバーとフッターは自動で生成します
-- `docs/` 内のリンクは、`xxx.md`、`xxx.md#見出し`、`../README.md` の形だけを使ってください。Wiki 用に自動で変換します。それ以外の形のリンクは、PR の `Validate Wiki pages` が失敗します
-- 仕組みは [basic-design.md](basic-design.md) の 8.4、手順は [operations.md](operations.md) の 3.7 を参照してください
+| 初めて使う | [README](../README.md) → [operations.md](design/operations.md) の 1・2 章 |
+| 仕組みを理解する | [basic-design.md](design/basic-design.md) → [detailed-design.md](design/detailed-design.md) |
+| パッケージや role を変更する | [operations.md](design/operations.md) の 3・5 章 → [AGENTS.md](AGENTS.md) の対応表 → [testing.md](design/testing.md) |
+| 困ったとき | [operations.md](design/operations.md) の 6 章 → [課題の台帳](registers/issues.yaml) |
+| なぜこうなっているかを知る | [qa.md](design/qa.md) → [design-decisions.md](design/design-decisions.md) |
 
 ## ID の体系
 
 | 接頭辞 | 意味 | 定義場所 |
 | --- | --- | --- |
-| `FR-xx` / `NFR-xx` | 機能要件 / 非機能要件 | [requirements.md](requirements.md) |
-| `AC-xx` | 受入基準 | [requirements.md](requirements.md) |
-| `S-xx` / `C-xx` / `R-xx` | 利用シナリオ / 制約 / リスク | [requirements.md](requirements.md) |
-| `TC-xx` | テストケース | [testing.md](testing.md) |
-| `ADR-xx` | 設計判断 | [design-decisions.md](design-decisions.md) |
-| `KI-xx` | 既知の課題 | [known-issues.md](known-issues.md) |
+| `REQ-xxx` | 要件（旧 `FR-` / `NFR-` は `legacy_id`） | `registers/requirements.yaml` |
+| `CMP-xxx` | 構成要素 | `registers/components.yaml` |
+| `ISS-xxx` | 弱点と不具合（旧 `KI-` は `legacy_id`） | `registers/issues.yaml` |
+| `CHG-xxx` | 機能追加と修正の履歴 | `registers/changes.yaml` |
+| `DOC-xxx` | 設計文書 | 各文書の見出し表 |
+| `AC-xx` / `S-x` / `C-xx` / `R-xx` | 受入基準 / 利用シナリオ / 制約 / リスク | [requirements.md](design/requirements.md) |
+| `TC-xx` | テストケース | [testing.md](design/testing.md) |
+| `ADR-xx` | 設計判断 | [design-decisions.md](design/design-decisions.md) |
 
-## 記載の前提
+## GitHub Wiki
 
-- **正は実装です。** 値の正本は各 YAML（`group_vars/all.yml`、`vars/*.yml`、`roles/*/defaults/main.yml`）で、ドキュメントはその説明です。食い違いを見つけたら、ドキュメントを直してください
-- ドキュメントは、既存の実装・PR 履歴・運用実態から**逆算して**書いています。PR やコミットに残っていない理由は「推定」と明記しています
-- 各文書（この索引を除く）の冒頭に、最終更新日と対象のコミットを書いています。日々変わる値（FileZilla / Pleiades の版数など）は、ドキュメントには書きません
-- 図は Mermaid です。GitHub 上でそのまま描画されます
+[GitHub Wiki](https://github.com/jqit-yukiono/ansible-mac/wiki) は人が確認するための生成物です。**正本は `docs/` で、反映は一方向**です。
+仕組みは [basic-design.md](design/basic-design.md) の 8.4、手順は [operations.md](design/operations.md) の 3.7 を参照してください。
 
-## 更新ルール
-
-コードを変えたら、次の表に従ってドキュメントも更新します。
-
-| 変更 | 更新する文書 |
-| --- | --- |
-| パッケージ・アプリの追加削除 | [catalog.md](catalog.md) の件数サマリと一覧。プロファイルの差が変わるときは [README](../README.md) と [basic-design.md](basic-design.md) の 4.4 |
-| role の追加・タスクの変更 | [detailed-design.md](detailed-design.md)（該当 role）、[basic-design.md](basic-design.md) の 3.2（順序・タグ）、[testing.md](testing.md)（TC） |
-| 変数の追加・変更 | [detailed-design.md](detailed-design.md) の 3 章 |
-| 要件・スコープの変更 | [requirements.md](requirements.md)、対応する [testing.md](testing.md) の TC |
-| 設計方針の変更 | [design-decisions.md](design-decisions.md) に新しい ADR を追加、[basic-design.md](basic-design.md) |
-| 手順の変更 | [operations.md](operations.md) |
-| ワークフローの変更 | [detailed-design.md](detailed-design.md) の 6 章、[basic-design.md](basic-design.md) の 8 章 |
-| 文書の追加・改名・削除 | `scripts/sync-wiki.sh` の `PAGE_ORDER`（Wiki のサイドバーの順序）。リンクの書き方は上の「GitHub Wiki」を参照 |
-| 不具合の発見・解消 | [known-issues.md](known-issues.md)（解消したら削除し、参照している文書も直す。削除した ID は再利用しない） |
+各設計文書の見出し表には、対象のコードのパス、確認日、確認した版（commit）を書いています。
+版数（FileZilla / Pleiades）のように日々変わる値は、文書に現状値として書き続けません。

@@ -1,0 +1,429 @@
+---
+# 機能追加と修正の履歴。scripts/update_changes.py が git の履歴から生成する。
+#   type            : コミットの件名の接頭辞。接頭辞のないコミットは other
+#   components      : 変更したファイルのパスを components.yaml の paths に当てはめたもの
+#   resolved_issues : この変更で解消した issues.yaml の ID。手で追記する（生成では上書きしない）
+#   resolved_legacy : 件名に解消が書かれている、台帳より前の KI の ID
+changes:
+  - id: CHG-001
+    date: '2026-04-29'
+    type: other
+    summary: Initial ansible mac setup
+    commit: '1229373'
+    pr: null
+    components:
+      - CMP-001
+      - CMP-002
+      - CMP-003
+      - CMP-004
+      - CMP-005
+      - CMP-009
+      - CMP-010
+      - CMP-011
+      - CMP-014
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-002
+    date: '2026-04-29'
+    type: other
+    summary: Document clone URLs
+    commit: 68616ff
+    pr: null
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-003
+    date: '2026-04-29'
+    type: other
+    summary: Manage OpenJDK versions with jenv
+    commit: cc3630c
+    pr: null
+    components:
+      - CMP-003
+      - CMP-004
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-004
+    date: '2026-04-29'
+    type: other
+    summary: Configure Mac host names automatically
+    commit: e83d5af
+    pr: null
+    components:
+      - CMP-003
+      - CMP-009
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-005
+    date: '2026-04-29'
+    type: other
+    summary: Use full serial in Mac host names
+    commit: 2b97c98
+    pr: null
+    components:
+      - CMP-009
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-006
+    date: '2026-04-29'
+    type: other
+    summary: Use supported Ansible YAML output
+    commit: 4afb00b
+    pr: null
+    components:
+      - CMP-002
+    resolved_issues: []
+  - id: CHG-007
+    date: '2026-04-29'
+    type: other
+    summary: Handle architecture-specific Homebrew packages
+    commit: 36343cc
+    pr: null
+    components:
+      - CMP-001
+      - CMP-002
+      - CMP-003
+      - CMP-004
+      - CMP-006
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-008
+    date: '2026-04-29'
+    type: other
+    summary: Document setup troubleshooting notes
+    commit: 98408c5
+    pr: null
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-009
+    date: '2026-04-29'
+    type: other
+    summary: Add Pleiades download and app settings import
+    commit: 6d877e9
+    pr: null
+    components:
+      - CMP-001
+      - CMP-002
+      - CMP-003
+      - CMP-007
+      - CMP-013
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-010
+    date: '2026-04-29'
+    type: other
+    summary: Download Pleiades with curl
+    commit: 2195d8f
+    pr: null
+    components:
+      - CMP-007
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-011
+    date: '2026-04-29'
+    type: fix
+    summary: use PLAYBOOK_BECOME, fix mas become, uppercase PC name format (MACB/MACM + purpose + serial)
+    commit: 07da4e8
+    pr: null
+    components:
+      - CMP-001
+      - CMP-003
+      - CMP-005
+      - CMP-009
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-012
+    date: '2026-04-29'
+    type: feat
+    summary: enable vault restore on personal and install vault CLI
+    commit: 0ea88a2
+    pr: null
+    components:
+      - CMP-003
+    resolved_issues: []
+  - id: CHG-013
+    date: '2026-05-10'
+    type: other
+    summary: dev/personal プロファイル整理と FileZilla・内部DNS対応の追加
+    commit: d64571a
+    pr: 1
+    components:
+      - CMP-001
+      - CMP-002
+      - CMP-003
+      - CMP-005
+      - CMP-008
+      - CMP-009
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-014
+    date: '2026-05-17'
+    type: other
+    summary: 修正
+    commit: b3027e6
+    pr: null
+    components:
+      - CMP-003
+      - CMP-004
+      - CMP-009
+    resolved_issues: []
+  - id: CHG-015
+    date: '2026-05-18'
+    type: other
+    summary: hosts修正
+    commit: 95e07a6
+    pr: null
+    components:
+      - CMP-009
+    resolved_issues: []
+  - id: CHG-016
+    date: '2026-05-19'
+    type: feat
+    summary: install Slack/Discord on dev profile (move casks to common)
+    commit: cab51ec
+    pr: null
+    components:
+      - CMP-003
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-017
+    date: '2026-05-19'
+    type: fix
+    summary: enable sudo askpass for pkg-based Homebrew casks
+    commit: 0cd7775
+    pr: null
+    components:
+      - CMP-001
+      - CMP-002
+      - CMP-003
+      - CMP-004
+      - CMP-009
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-018
+    date: '2026-05-25'
+    type: feat
+    summary: Pleiades/FileZilla を Nexus 配信に切替＋自動更新ワークフロー追加
+    commit: '6121094'
+    pr: 2
+    components:
+      - CMP-003
+    resolved_issues: []
+  - id: CHG-019
+    date: '2026-06-07'
+    type: chore
+    summary: Nexus 上の Pleiades / FileZilla を最新版へ更新
+    commit: de5bc34
+    pr: 4
+    components:
+      - CMP-003
+    resolved_issues: []
+  - id: CHG-020
+    date: '2026-06-10'
+    type: other
+    summary: 変更
+    commit: f546913
+    pr: null
+    components:
+      - CMP-009
+    resolved_issues: []
+  - id: CHG-021
+    date: '2026-06-13'
+    type: feat
+    summary: 全環境に AI ツール導入 + MCP 一括登録 role
+    commit: c6871a9
+    pr: 5
+    components:
+      - CMP-002
+      - CMP-003
+      - CMP-012
+    resolved_issues: []
+  - id: CHG-022
+    date: '2026-07-01'
+    type: refactor
+    summary: Nexus 監視を Jenkins Mirror Pipeline に移管
+    commit: b5afd74
+    pr: 3
+    components:
+      - CMP-015
+    resolved_issues: []
+  - id: CHG-023
+    date: '2026-10-17'
+    type: fix
+    summary: qiita MCP が QIITA_API_TOKEN を直接参照するよう修正
+    commit: 1b60357
+    pr: 6
+    components:
+      - CMP-012
+    resolved_issues: []
+  - id: CHG-024
+    date: '2026-10-17'
+    type: refactor
+    summary: qiita MCP の冗長なトークン再代入を削除
+    commit: a5e36ad
+    pr: 7
+    components:
+      - CMP-012
+    resolved_issues: []
+  - id: CHG-025
+    date: '2026-10-24'
+    type: docs
+    summary: README を刷新し docs/ に要件定義・基本設計・詳細設計などを追加
+    commit: dae2319
+    pr: 8
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-026
+    date: '2026-10-24'
+    type: feat
+    summary: docs/ を GitHub Wiki へ一方向にミラーするワークフローを追加
+    commit: 666591a
+    pr: 9
+    components:
+      - CMP-017
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-027
+    date: '2026-10-24'
+    type: docs
+    summary: Wiki ミラーの検証結果と、未適用の版数追従の状況を反映
+    commit: 1713e06
+    pr: 10
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-028
+    date: '2026-10-24'
+    type: fix
+    summary: Wiki 同期で PAT を使わず GITHUB_TOKEN のみにする
+    commit: 991cfd3
+    pr: 11
+    components:
+      - CMP-017
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-029
+    date: '2026-10-24'
+    type: chore
+    summary: filezilla_version を 3.71.1 に更新
+    commit: 4adeb27
+    pr: 12
+    components:
+      - CMP-003
+    resolved_issues: []
+  - id: CHG-030
+    date: '2026-10-24'
+    type: chore
+    summary: pleiades を 2026-09 (20261016) に更新
+    commit: 8ef49f0
+    pr: 13
+    components:
+      - CMP-003
+    resolved_issues: []
+  - id: CHG-031
+    date: '2026-10-24'
+    type: docs
+    summary: RELEASE_PAT の登録で KI-01 が解消したことと、版数追従の確認結果を反映
+    commit: 9f7d385
+    pr: 14
+    components:
+      - CMP-018
+    resolved_issues: []
+    resolved_legacy:
+      - KI-01
+  - id: CHG-032
+    date: '2026-11-03'
+    type: fix
+    summary: ansible-lint の yaml[line-length] 違反 3 件を解消
+    commit: 53ea457
+    pr: 16
+    components:
+      - CMP-012
+      - CMP-014
+      - CMP-015
+    resolved_issues: []
+  - id: CHG-033
+    date: '2026-11-03'
+    type: docs
+    summary: ansible-lint の解消と CI の Python 固定を反映し、KI-05 を main の保護だけにする
+    commit: df15333
+    pr: 17
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-034
+    date: '2026-11-03'
+    type: fix
+    summary: 移管に合わせてリポジトリ参照とGitユーザー名をjqit-yukionoに変更
+    commit: a3da58f
+    pr: 15
+    components:
+      - CMP-003
+      - CMP-011
+      - CMP-015
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-035
+    date: '2026-11-03'
+    type: docs
+    summary: KI-05 の必須チェックを Format, Indent, Static Check だけにする
+    commit: b632a28
+    pr: 18
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-036
+    date: '2026-11-03'
+    type: docs
+    summary: main のブランチ保護を設定したため KI-05 を削除
+    commit: b7708dd
+    pr: 19
+    components:
+      - CMP-018
+    resolved_issues: []
+    resolved_legacy:
+      - KI-05
+  - id: CHG-037
+    date: '2026-11-05'
+    type: ci
+    summary: shellcheck と markdownlint-cli2 を CI に追加
+    commit: 05ba7e8
+    pr: 20
+    components:
+      - CMP-014
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-038
+    date: '2026-11-06'
+    type: ci
+    summary: PR 自動レビューの受け口を追加し、厳しい lint に通るよう直す
+    commit: 7bb4683
+    pr: 22
+    components:
+      - CMP-014
+      - CMP-015
+      - CMP-016
+      - CMP-017
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-039
+    date: '2026-11-06'
+    type: feat
+    summary: dev に thunderbird を追加し、cask を共通へ移動
+    commit: 3a9da4b
+    pr: 23
+    components:
+      - CMP-003
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-040
+    date: '2026-11-30'
+    type: chore
+    summary: filezilla_version を 3.72.1 に更新
+    commit: a076f07
+    pr: 25
+    components:
+      - CMP-003
+    resolved_issues: []
