@@ -210,7 +210,7 @@ hdiutil imageinfo ~/Downloads/pleiades-*.dmg > /dev/null && echo "dmg ok"
 tar -tjf ~/Downloads/FileZilla_*_macos-arm64.app.tar.bz2 | head -1
 ```
 
-期待: `dev` は両方、`personal` は FileZilla だけが取得され、壊れていない（ISS-026）。
+期待: `dev` は両方、`personal` は FileZilla だけが取得され、壊れていない。
 
 ### TC-18 npm / uv ツール
 

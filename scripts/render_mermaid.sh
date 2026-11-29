@@ -28,8 +28,11 @@ done < <(git -C "${ROOT}" ls-files -z --cached --others --exclude-standard READM
 mkdir "${work}/wiki"
 if command -v uv >/dev/null 2>&1; then
   uv run --quiet "${ROOT}/scripts/sync_wiki.py" "${work}/wiki" >/dev/null
-else
+elif python3 -c 'import yaml' 2>/dev/null; then
   python3 "${ROOT}/scripts/sync_wiki.py" "${work}/wiki" >/dev/null
+else
+  printf 'error: install uv, or PyYAML for python3, to render the generated pages\n' >&2
+  exit 1
 fi
 printf 'render: generated components page\n'
 if ! npx --yes "${MERMAID_CLI}" --quiet --puppeteerConfigFile "${work}/puppeteer.json" \

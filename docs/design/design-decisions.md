@@ -60,7 +60,7 @@
 | 状況 | pkg ベースの cask（Microsoft Office など）はインストール中に `sudo` を呼ぶ。Ansible は非対話のため、パスワードが渡らず `sudo: a terminal is required` で失敗した |
 | 決定 | `site.yml` の `vars_prompt` で `ansible_become_password` を取得し、Ansible の `become`（`/etc/hosts`）と、Homebrew の `SUDO_ASKPASS` の両方で使う。パスワードは別ファイルに置き、askpass は `cat` するだけにする |
 | 理由 | askpass の仕組みは `ansible_become_password` 変数で有効になるが、`--ask-become-pass` はこの変数を設定しないため、常に無効だった。パスワードをスクリプトに埋め込むと `$` や `\` で壊れる |
-| 帰結 | 実行の冒頭でパスワードを入力する。一時ファイルが中断時に残る余地がある（ISS-020）。check モードで動かない（ISS-007） |
+| 帰結 | 実行の冒頭でパスワードを入力する。関連する未解消の課題がある（ISS-020）。check モードで動かない（ISS-007） |
 | 根拠 | `0cd7775`（`Makefile` の `--ask-become-pass` を削除、`vars_prompt` を追加） |
 
 ## ADR-04 Pleiades / FileZilla を社内 Nexus 経由で配布

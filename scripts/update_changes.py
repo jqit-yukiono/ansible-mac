@@ -70,10 +70,10 @@ def describe(commit, components):
         "components": components_for(files.split(), components),
         "resolved_issues": [],
     }
-    if re.search(r"解消|削除", summary):
-        legacy = sorted(set(re.findall(r"KI-\d+", summary)))
-        if legacy:
-            entry["resolved_legacy"] = legacy
+    # Only an ID that the subject itself says was resolved; a mere mention is not enough.
+    legacy = sorted(set(re.findall(r"(KI-\d+) (?:が解消|を削除)", summary)))
+    if legacy:
+        entry["resolved_legacy"] = legacy
     return entry
 
 
