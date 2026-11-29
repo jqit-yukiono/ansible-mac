@@ -401,10 +401,28 @@ issues:
     status: open
     evidence:
       - ".github/workflows/copilot-review-handler.yml:309"
-      - "run 46267487449 が Can't disable auto-merge for this pull request で失敗（2026-11-29、ドラフトの PR #24）"
+      - >-
+        ドラフトの PR #24 で、request-human（run 46267487449）と cancel-auto-merge（run 46268037315）が
+        Can't disable auto-merge for this pull request で失敗（2026-11-29）
+      - "ドラフトでない PR #25 では request-human が成功した（run 46269958990）"
     impact: >-
-      予約がない PR で request-human ジョブが失敗になり、本当の失敗と区別できない。
-      ラベルとコメントは付く。同じ処理を持つほかのジョブも同様の可能性がある（未確認）
-    fix: 予約の有無を確かめてから解除する。予約がないことを示すエラーは成功として扱う
+      ドラフトの PR では予約の解除がエラーになり、本当の失敗と区別できない。
+      request-human のラベルとコメントは付く
+    fix: ドラフトの PR では解除を飛ばすか、予約の有無を確かめてから解除する
+    components: [CMP-016]
+    prs: []
+  - id: ISS-037
+    title: PR の自動レビューで opengrep が失敗し、差し戻しになる
+    severity: medium
+    type: bug
+    confirmation: suspected
+    status: open
+    evidence:
+      - "PR #24 と #25 のレビューコメントで opengrep (yaml, bash) が FAIL（2026-11-29）。#25 の差分は版数の 1 行"
+      - "2026-11-29 に、固定された版のルール（f1d2b56）と opengrep 1.26.0 で #24 のブランチを手元で検査すると指摘 0 件"
+    impact: コードに指摘がなくても VERDICT が REQUEST_CHANGES になり、自動マージされない
+    fix: >-
+      Jenkins（jenkins-cli の ansible-mac-pr-review）のビルドログで原因を確認する。
+      Jenkins 側の環境の問題という見立ては未確認
     components: [CMP-016]
     prs: []
