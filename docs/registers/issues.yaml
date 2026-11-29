@@ -14,13 +14,16 @@ issues:
     severity: high
     type: bug
     confirmation: confirmed
-    status: open
+    status: fixed
     evidence:
       - "run 43935719103（2026-11-16）と 43630211506（2026-11-14）が Input required and not supplied: token で失敗"
       - ".github/workflows/ansible-mac-update-mac-app-version.yml:40"
-      - "group_vars/all.yml:153 は 3.71.1。Nexus には 3.72.1 がある（2026-11-29 に確認）"
+      - "2026-11-29 の dispatch の時点で group_vars/all.yml は 3.71.1、Nexus には 3.72.1 があった"
+      - "2026-11-29 に RELEASE_PAT を登録し直し、run 46267906510 が成功して PR #25 が作られた"
     impact: 新版の更新 PR が作られず、版数が古いまま残る。Jenkins 側には失敗が伝わらない
-    fix: RELEASE_PAT を対話入力で登録し直し、最新の版で dispatch を送り直す。空になった原因（2026-11-05 の更新）は推定で、未確認
+    fix: >-
+      RELEASE_PAT を登録し直した（コードの変更はない）。値が空になった原因は未確認。
+      再発の検知は ISS-022
     components: [CMP-015]
     prs: []
   - id: ISS-002
@@ -389,4 +392,19 @@ issues:
     impact: 定義を信じて状態を判断できない。ほかの Mac の状態は未確認
     fix: ISS-005 などを直してから適用し、残る差分を確認する
     components: [CMP-009, CMP-004, CMP-005]
+    prs: []
+  - id: ISS-036
+    title: レビューが差し戻しのとき、自動マージの予約解除が失敗する
+    severity: low
+    type: bug
+    confirmation: confirmed
+    status: open
+    evidence:
+      - ".github/workflows/copilot-review-handler.yml:309"
+      - "run 46267487449 が Can't disable auto-merge for this pull request で失敗（2026-11-29、ドラフトの PR #24）"
+    impact: >-
+      予約がない PR で request-human ジョブが失敗になり、本当の失敗と区別できない。
+      ラベルとコメントは付く。同じ処理を持つほかのジョブも同様の可能性がある（未確認）
+    fix: 予約の有無を確かめてから解除する。予約がないことを示すエラーは成功として扱う
+    components: [CMP-016]
     prs: []

@@ -364,10 +364,12 @@ uv run scripts/sync_wiki.py /tmp/wiki-check --check
 | PR #16 の CI（`python-version` を `3.13` に固定） | 成功。`yamllint`、`shfmt`、`ansible-lint`、構文チェックがすべて通った |
 | `shellcheck`・`markdownlint-cli2` の導入前の試行（`scripts/*.sh`、`README.md`、`docs/*.md`） | `shellcheck` は `sync-wiki.sh` の `rewrite_links` の SC2016 が 1 件（sed の式を単一引用符で組み立てる意図的な書き方）。理由つきのコメントで抑止した。`markdownlint-cli2` は、行長（`MD013`）を無効にすると、表の中の `<br>`（`MD033`）と、太字を見出しの代わりに使った 2 箇所（`MD036`）。前者は `<br>` だけ許可し、後者は見出しに直した |
 | `hadolint`・`bandit` | 対象のファイル（Dockerfile、Python）がないため導入していない |
-
-新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、この時点では実施していません。
 | 2026-11-29: 更新ワークフローの実行履歴 | 2026-11-14 と 11-16 の実行が `Input required and not supplied: token` で失敗（ISS-001） |
 | 2026-11-29: PR #23 のマージ後の実行と公開 Wiki | `main` の CI と Wiki 同期の実行がなく、Wiki は古い（ISS-002） |
 | 2026-11-29: 検証に使った Mac の読み取り確認 | `tilesize` は float（ISS-005）。MCP の `qiita` の登録内容が定義と異なる（ISS-010）。`/etc/hosts` の管理ブロックとホスト名の一致は期待どおり。`brew`・`mas` に定義との差がある（ISS-011、ISS-035） |
 | 2026-11-29: `brew info` による導入対象の確認 | `qview` は disabled（ISS-009）、`openjdk@8` / `@11` は deprecated（ISS-029）、`packer` は未信頼の tap で読み込めない（ISS-004） |
 | 2026-11-29: 確認していないこと | 新規の Mac での通し実行、ほかの Mac の状態、`scutil --set` の権限（ISS-013）、取り込み後の dotfiles 更新（ISS-014） |
+| 2026-11-29: `RELEASE_PAT` を登録し直した後の dispatch `update-filezilla` | 成功。PR #25 が作られ、差分は `group_vars/all.yml` の 1 行（ISS-001 を解消） |
+| 2026-11-29: PR #24 への `REQUEST_CHANGES` の処理 | `request-human` ジョブが `Can't disable auto-merge for this pull request` で失敗（ISS-036） |
+
+新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、2026-11-29 の時点でも実施していません。

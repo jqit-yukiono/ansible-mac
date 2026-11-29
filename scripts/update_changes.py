@@ -83,12 +83,14 @@ def main():
     existing = []
     if CHANGES.exists():
         existing = yaml.safe_load(CHANGES.read_text())["changes"]
-    known = {c["commit"] for c in existing}
+    # Abbreviated hashes differ between machines (core.abbrev), so match them as prefixes.
+    known = tuple(c["commit"] for c in existing)
     number = max((int(c["id"].split("-")[1]) for c in existing), default=0)
     added = 0
-    for commit in git("log", "--reverse", "--format=%h", ref).split():
-        if commit in known:
+    for full in git("log", "--reverse", "--format=%H", ref).split():
+        if full.startswith(known):
             continue
+        commit = full[:7]
         number += 1
         added += 1
         entry = describe(commit, components)
