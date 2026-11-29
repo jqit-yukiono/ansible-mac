@@ -2,7 +2,10 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `666591a` 時点） |
+| 文書 ID | DOC-007 |
+| 対象 | `site.yml` `roles` `.github/workflows` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
 | 目的 | 「なぜそうなっているか」を残し、あとから設計を変えるときの判断材料にする |
 | 書き方 | 各項目は 状況 → 決定 → 理由 → 帰結 → 根拠 の順。根拠は PR 番号とコミットです |
 
@@ -28,6 +31,7 @@
 | ADR-13 | ターミナルを iTerm2 から wezterm へ移行 |
 | ADR-14 | Ansible の出力を `default` コールバックと `result_format = yaml` にする |
 | ADR-15 | `docs/` を GitHub Wiki へ一方向にミラーする（正本は `docs/`） |
+| ADR-16 | 台帳（YAML）を正本にし、非公開の詳細は分けて管理する |
 
 ## ADR-01 `localhost` への Ansible 自己適用と Makefile のラッパー
 
@@ -36,7 +40,7 @@
 | 状況 | 自分の Mac を、自分で再現可能な状態にしたい |
 | 決定 | `inventory/localhost` を `ansible_connection=local` とし、`make` から `ansible-playbook site.yml` を呼ぶ |
 | 理由（推定） | 対象が実行する Mac 自身の 1 台で、SSH や別のコントロールノードが要らない。Homebrew や `defaults` には `community.general` のモジュールがあり、冪等に書ける。Makefile でコマンドを短くし、`ensure-not-root` で Homebrew の誤用を防げる |
-| 帰結 | 前提として Ansible 自体を導入する必要がある（`make init`）。部分実行ターゲットがプロファイルを引き継がない（[known-issues.md](known-issues.md) の KI-03） |
+| 帰結 | 前提として Ansible 自体を導入する必要がある（`make init`）。部分実行ターゲットがプロファイルを引き継がない（[issues.yaml](../registers/issues.yaml) の ISS-006） |
 | 根拠 | 初期コミット `1229373`、`07da4e8`（`ensure-not-root`） |
 
 ## ADR-02 `-e @vars/<profile>.yml` と「共通 + 差分」によるプロファイル
@@ -46,7 +50,7 @@
 | 状況 | 開発用と普段使いの境界が曖昧で、意図しないツールが入りやすかった |
 | 決定 | 共通要素を `group_vars/all.yml`（`*_common`）に集約し、`vars/dev.yml` と `vars/personal.yml` は差分だけを持つ。プロファイルは `-e @vars/<profile>.yml` で指定する |
 | 理由 | PR #1 は「共通要素を `group_vars/all.yml` へ集約」することを挙げている。（推定）重複を排し、差分を見れば違いが分かる。extra vars は優先度が最も高く、`group_vars` の既定をプロファイル側で確実に上書きできる |
-| 帰結 | プロファイルを渡さない実行では共通セットだけが見える（KI-03）。共通へ移す変更が随時起きる（Slack / Discord、Claude Code など） |
+| 帰結 | プロファイルを渡さない実行では共通セットだけが見える（ISS-006）。共通へ移す変更が随時起きる（Slack / Discord、Claude Code など） |
 | 根拠 | PR #1、`cab51ec`（Slack / Discord を共通へ）、PR #5（AI ツールを共通へ） |
 
 ## ADR-03 sudo パスワードを `vars_prompt` で 1 回だけ取得し、become と askpass で共用
@@ -56,7 +60,7 @@
 | 状況 | pkg ベースの cask（Microsoft Office など）はインストール中に `sudo` を呼ぶ。Ansible は非対話のため、パスワードが渡らず `sudo: a terminal is required` で失敗した |
 | 決定 | `site.yml` の `vars_prompt` で `ansible_become_password` を取得し、Ansible の `become`（`/etc/hosts`）と、Homebrew の `SUDO_ASKPASS` の両方で使う。パスワードは別ファイルに置き、askpass は `cat` するだけにする |
 | 理由 | askpass の仕組みは `ansible_become_password` 変数で有効になるが、`--ask-become-pass` はこの変数を設定しないため、常に無効だった。パスワードをスクリプトに埋め込むと `$` や `\` で壊れる |
-| 帰結 | 実行の冒頭でパスワードを入力する。一時ファイルが中断時に残る余地がある（KI-10）。check モードで動かない（KI-02） |
+| 帰結 | 実行の冒頭でパスワードを入力する。一時ファイルが中断時に残る余地がある（ISS-020）。check モードで動かない（ISS-007） |
 | 根拠 | `0cd7775`（`Makefile` の `--ask-become-pass` を削除、`vars_prompt` を追加） |
 
 ## ADR-04 Pleiades / FileZilla を社内 Nexus 経由で配布
@@ -76,7 +80,7 @@
 | 状況 | 初版は、GitHub Actions が cron で Nexus の REST API を直接ポーリングし、最新版を検出していた |
 | 決定 | 検知は Jenkins に集約する。Mirror Pipeline が新版を Nexus に置いたとき、`repository_dispatch` でこのリポジトリへ通知する |
 | 理由 | PR #2 は「検出は Jenkins に集約」としている。（推定）ミラー（取得元の監視と Nexus への格納）を行う Jenkins が新版を最初に知るため、検知を 2 か所に持たなくて済む |
-| 帰結 | Jenkins と GitHub の間に連携が増える。受信側の失敗は Jenkins に伝わらない。実際に、`RELEASE_PAT` の未登録による失敗が 4 回続いた（2026-10-24 に解消）。検知の改善は、[known-issues.md](known-issues.md) の改善候補に挙げている |
+| 帰結 | Jenkins と GitHub の間に連携が増える。受信側の失敗は Jenkins に伝わらない。実際に、`RELEASE_PAT` の未登録による失敗が 4 回続いた（2026-10-24 に解消）。失敗の検知は [issues.yaml](../registers/issues.yaml) の ISS-022 |
 | 根拠 | PR #2（`update-nexus-tools.yml` を廃案）、PR #3（Nexus 監視を Mirror Pipeline に移管） |
 
 ## ADR-06 版数の反映は PR を自動作成し、マージは手動
@@ -96,7 +100,7 @@
 | 状況 | Claude Code の MCP サーバが 11 種類あり、環境ごとに手作業で登録していた |
 | 決定 | `mcp` role が `claude mcp get` で存在を確認し、未登録のものだけ `claude mcp add-json --scope user` で登録する。トークンは設定に書かず、起動コマンドが実行時に `$HOME/.secrets.env` を読み込む。登録時は `expand_argument_vars: false` にする |
 | 理由 | 再実行しても重複しない。展開を抑止しないと、トークンが `~/.claude.json` に平文で焼き込まれる。`~/.secrets.env` は dotfiles が配置するため、`mcp` は `dotfiles` の後に置く |
-| 帰結 | 登録済みの定義は更新されない（変更時は `remove` してから再実行）。`dev` で `~/.secrets.env` が自動で入らない（KI-08）。`github` は Docker が必要（KI-09） |
+| 帰結 | 登録済みの定義は更新されない（変更時は `remove` してから再実行）。`dev` で `~/.secrets.env` が自動で入らない（ISS-018）。`github` は Docker が必要（ISS-019） |
 | 根拠 | PR #5、PR #6、PR #7 |
 
 ## ADR-08 AI ツールを共通セットへ集約
@@ -136,7 +140,7 @@
 | 状況 | 複数の Mac を機種・用途・個体で見分けたい |
 | 決定 | `hw.model` の接頭辞から `MACM`（mini）/ `MACB`（MacBook）/ `IMAC` / `MACS`（Studio）/ `MACP`（Pro）を決め、用途名（`DEV` / `OA`）と、シリアル番号の全体を連結する。大文字にし、英数字以外を取り除く。`ComputerName` / `HostName` / `LocalHostName` を同じ値にする |
 | 理由（推定） | 機種と用途が名前から分かり、シリアルで個体が一意になる |
-| 帰結 | プロファイルを渡さない `make macos` では用途名が消え、名前が変わる（KI-03）。`scutil --set` は `become` なしで実行される（[testing.md](testing.md) の TC-09 で確認） |
+| 帰結 | プロファイルを渡さない `make macos` では用途名が消え、名前が変わる（ISS-006）。`scutil --set` は `become` なしで実行される（[testing.md](testing.md) の TC-09 で確認） |
 | 根拠 | `e83d5af`、`2b97c98`（シリアル全体を使う）、`07da4e8`（大文字・区切りなし） |
 
 ## ADR-12 `/etc/hosts` を `blockinfile` で管理し、社内 FQDN を内部 VIP へ向ける
@@ -178,3 +182,13 @@
 | 理由（推定） | Wiki は別リポジトリ（`<repo>.wiki.git`）で、PR レビュー・CI・ブランチ保護の対象外になる。正本を Wiki に置くと、文書の変更履歴がコードから離れる。一方向のミラーなら、レビューは PR のまま、読むための入口だけを増やせる |
 | 帰結 | Wiki 上の編集は次の同期で上書きされる（フッターで明示する）。ページ名は ASCII の文書名で、日本語の名称はサイドバーで補う。`docs/` のリンクの書き方に制約が付く。反映の前提として、Wiki の最初のページが必要。認証は `GITHUB_TOKEN` だけで足りることを、初回の同期で確認した。当初は、権限エラーに備えて `WIKI_TOKEN`（PAT）があればそれを優先する分岐を持っていたが、登録された PAT で push が 403 になり同期が失敗したため、PAT を使わない構成にした（2026-10-24） |
 | 根拠 | 本変更（`sync-wiki.yml`、`scripts/sync-wiki.sh`）。GitHub のドキュメントでは、Wiki は別の git リポジトリで、最初のページを作成すると clone できるようになる |
+
+## ADR-16 台帳（YAML）を正本にし、非公開の詳細は分けて管理する
+
+| 項目 | 内容 |
+| --- | --- |
+| 状況 | 弱点・不具合・変更を追える形にしたい。解消した課題を削除する運用では、経緯が残らない。リポジトリと Wiki は公開している |
+| 決定 | 要件・構成要素・課題・変更を `docs/registers/` の YAML にまとめ、ID で相互に参照する。解消した課題は削除せず状態を変える。未修正のセキュリティ課題は、公開側に題名・重大度・状態だけを書き、詳細はリポジトリの外で管理する。Wiki の生成は `scripts/sync_wiki.py` に置き換える（ADR-15 の一方向ミラーは維持する） |
+| 理由 | 機械で検査でき、AI と人が同じ事実を読める。台帳から Wiki の表を生成すれば二重の編集がなくなる |
+| 帰結 | 旧 ID（`FR-` / `NFR-` / `KI-`）は `legacy_id` に残る。`KI-01` と `KI-05` は台帳より前に解消し、`changes.yaml` の `resolved_legacy` に残る。非公開の詳細は clone しただけでは読めない |
+| 根拠 | 本変更（`docs/registers/`、`scripts/check_docs.py`、`scripts/sync_wiki.py`） |

@@ -4,7 +4,10 @@ ansible-mac が導入・管理する対象の一覧です。
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `a5e36ad` 時点） |
+| 文書 ID | DOC-004 |
+| 対象 | `group_vars/all.yml` `vars` `roles/mcp/defaults/main.yml` `roles/macos/defaults/main.yml` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
 | 正本 | 各 YAML（`group_vars/all.yml` / `vars/dev.yml` / `vars/personal.yml` / `roles/*/defaults/main.yml`） |
 
 > **この文書は YAML の写しです。** 値が食い違う場合は YAML が正です。件数は
@@ -208,7 +211,7 @@ pkg ベースの cask（Microsoft Office、`docker-desktop`、`webex-meetings` �
 | `linksee` | stdio | `npx -y linksee-memory` | Node.js |
 
 `~/.secrets.env` は dotfiles リポジトリの `--restore-secrets`（Vault から復元）が配置します。
-`personal` プロファイルだけが自動で `--restore-secrets` を付けます（[known-issues.md](known-issues.md) の KI-08、KI-09 を参照）。
+`personal` プロファイルだけが自動で `--restore-secrets` を付けます（[issues.yaml](../registers/issues.yaml) の ISS-018、ISS-019 を参照）。
 
 ## 6. 管理対象の設定
 

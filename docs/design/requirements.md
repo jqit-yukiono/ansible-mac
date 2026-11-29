@@ -2,7 +2,10 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `666591a` 時点） |
+| 文書 ID | DOC-001 |
+| 対象 | `Makefile` `site.yml` `group_vars` `vars` `roles` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
 | 位置づけ | 既存の実装・PR 履歴・運用実態から**逆算して**整理した要件です。実装と食い違う場合は実装を正とし、本書を直してください |
 | 下位文書 | [basic-design.md](basic-design.md) → [detailed-design.md](detailed-design.md) |
 | 検証 | [testing.md](testing.md)（TC-xx との対応は 4 章の表） |
@@ -68,63 +71,26 @@
 
 ## 4. 機能要件
 
-優先度は「必須」「推奨」の 2 段階です。「確認」は [testing.md](testing.md) のテストケースです。
-
-| ID | 要件 | 優先度 | 実現手段 | 確認 |
-| --- | --- | --- | --- | --- |
-| FR-01 | `dev` / `personal` の 2 プロファイルを切り替えて適用できる | 必須 | `vars/*.yml`、`make dev` / `make personal` | TC-20 |
-| FR-02 | 共通セットを 1 か所で定義し、プロファイルは差分だけを持つ | 必須 | `group_vars/all.yml` の `*_common` | TC-20 |
-| FR-03 | 前提ツール（Homebrew・Ansible・collection）を導入できる | 必須 | `make init`、`requirements.yml` | TC-06 |
-| FR-04 | Homebrew の tap / formula / cask を宣言的に導入できる | 必須 | `homebrew` role | TC-07 |
-| FR-05 | OpenJDK を複数バージョン導入し、jenv に登録できる（Apple Silicon では `openjdk@8` を除く） | 必須 | `homebrew` role | TC-08 |
-| FR-06 | Mac App Store の無料アプリを導入できる | 必須 | `mas` role | TC-15 |
-| FR-07 | Xcode 依存の formula を、Xcode の導入後に導入できる | 推奨 | `xcode` role | TC-16 |
-| FR-08 | Homebrew で提供されない配布物（Pleiades・FileZilla）を取得できる | 必須 | `pleiades` / `filezilla` role | TC-17 |
-| FR-09 | macOS の設定（Finder・キー入力・Dock・スクリーンショット）を適用できる | 必須 | `macos` role | TC-10 |
-| FR-10 | 機種・用途・シリアルからホスト名を生成して設定できる | 必須 | `macos` role | TC-09 |
-| FR-11 | 社内 FQDN を内部 VIP に向ける `/etc/hosts` のエントリを管理できる | 必須 | `macos` role | TC-11 |
-| FR-12 | Git のグローバル設定を適用できる | 必須 | `git` role | TC-12 |
-| FR-13 | dotfiles を取得して展開できる。`personal` では Vault から秘密情報も復元する | 必須 | `dotfiles` role | TC-13 |
-| FR-14 | AI アシスタント（Claude・ChatGPT・Codex・Copilot の GUI / CLI）を全プロファイルに導入できる | 必須 | `homebrew_casks_common` | TC-07 |
-| FR-15 | Claude Code の MCP サーバを一括登録できる（未登録のものだけ） | 必須 | `mcp` role | TC-14 |
-| FR-16 | npm グローバルパッケージと uv ツールを導入できる（`dev` のみ） | 推奨 | `make npm` / `make uv` | TC-18 |
-| FR-17 | 現環境のアプリ設定を dotfiles へ取り込める（秘密情報は除外） | 推奨 | `make import-settings` | TC-19 |
-| FR-18 | 対象を絞って部分的に実行できる | 必須 | タグ、`make <target>` | TC-22 |
-| FR-19 | 変更を加えずに実行内容を確認できる（ドライラン） | 推奨 | `make check-dev` / `make check-personal` | TC-05 |
-| FR-20 | pkg ベースの cask が必要とする `sudo` を、非対話の実行で通せる | 必須 | askpass ヘルパ | TC-23 |
-| FR-21 | 静的検査（書式・lint・構文）を PR と `main` への push で自動実行する | 必須 | `ci.yml` | TC-01 〜 TC-04、TC-27、TC-28 |
-| FR-22 | Pleiades / FileZilla の新版を検知し、追従 PR を自動作成する | 推奨 | Jenkins Mirror Pipeline、更新ワークフロー | TC-24 |
-| FR-23 | `docs/` を GitHub Wiki へ一方向に反映する（正本は `docs/`）。PR ではリンクの検査だけを行う | 推奨 | `sync-wiki.yml`、`scripts/sync-wiki.sh` | TC-26 |
+機能要件は [requirements.yaml](../registers/requirements.yaml) が正本です（`type: functional`）。
+内容、優先度、関係する構成要素、確認するテストケースは台帳を見てください。Wiki では「要件の一覧」のページになります。
+`basis: current` は、既存の実装から逆算した現状を表します。合意した目標値は、まだありません。
 
 ## 5. 非機能要件
 
-| ID | 区分 | 要件 | 実現方法・根拠 | 確認 |
-| --- | --- | --- | --- | --- |
-| NFR-01 | 冪等性 | 繰り返し実行しても同じ状態に収束する | Ansible のモジュール、`creates`、`changed_when`。例外は `mas get` の changed 表示と、毎回走る `brew update` | TC-21 |
-| NFR-02 | 機密保護 | パスワード・トークンをリポジトリ・ログ・設定ファイルに平文で残さない | `vars_prompt`（`private`）、`no_log`、`expand_argument_vars: false`、`~/.secrets.env` の実行時読み込み、`RELEASE_PAT` は Secrets | TC-25 |
-| NFR-03 | 権限 | root で実行しない。`sudo` は必要な箇所だけで使う | `ensure-not-root`、`become` は `/etc/hosts` のタスクだけ | レビュー |
-| NFR-04 | 継続性 | 個別の cask の失敗で全体を止めない | `Install Homebrew casks` の `ignore_errors` | TC-07 |
-| NFR-05 | 保守性 | 値は変数に 1 回だけ書く。lint が通る。既存の流儀に合わせる | `group_vars/all.yml`、`.yamllint`、`.ansible-lint` | TC-01、TC-03 |
-| NFR-06 | 可観測性 | 実行結果が読みやすい形式で出力される | `result_format = yaml` | レビュー |
-| NFR-07 | 移植性 | macOS 専用。Apple Silicon を前提とし、Intel は一部を分岐で扱う | `ansible_architecture` による `openjdk@8` の除外 | TC-08 |
-| NFR-08 | 再現性 | Pleiades / FileZilla の版数は固定する。Homebrew と MCP（`@latest`）は最新に追従する | 厳密に同一の状態を再現することは求めない | レビュー |
-| NFR-09 | 運用性 | 失敗時の切り分け手順が文書化されている | [operations.md](operations.md) | レビュー |
-| NFR-10 | 公開前提 | リポジトリは公開。公開してよい情報だけを置く | Vault と GitHub Secrets に秘密を置く | レビュー |
-
-処理時間に要件は定めていません。
+非機能要件も [requirements.yaml](../registers/requirements.yaml) が正本です（`type: non-functional`）。処理時間に要件は定めていません。
 
 ## 6. 制約・前提条件
 
 | ID | 区分 | 内容 |
 | --- | --- | --- |
 | C-01 | OS | macOS のみ |
-| C-02 | CPU | Apple Silicon 前提。FileZilla の URL とファイル名は arm64 用。Homebrew の存在判定は `/opt/homebrew/bin/brew` 固定（KI-12） |
+| C-02 | CPU | Apple Silicon 前提。FileZilla の URL とファイル名は arm64 用。Homebrew の存在判定は `/opt/homebrew/bin/brew` 固定（ISS-025） |
 | C-03 | 権限 | 管理者権限を持つ通常ユーザーで実行し、macOS ログインパスワードを入力する |
 | C-04 | ネットワーク | GitHub、Homebrew、Mac App Store、社内 Nexus（`nexus.sk4869.info`）、`npx` / `uvx` が取得するパッケージの配布元に到達できること |
 | C-05 | App Store | Apple ID でサインイン済みで、規約・支払い情報の確認が残っていないこと |
 | C-06 | PATH | `brew` / `mas` / `jenv` / `claude` が PATH にあること（新規 Mac は `make init` の後に `brew shellenv` を通す） |
 | C-07 | 外部リポジトリ | dotfiles の `install.sh` の出力文言（`リンク作成:` / `バックアップ:`）に、changed の判定が依存する |
-| C-08 | 秘密情報 | `~/.secrets.env` はリポジトリ外にあり、Vault から復元される（`personal` は自動、`dev` は手動。KI-08） |
+| C-08 | 秘密情報 | `~/.secrets.env` はリポジトリ外にあり、Vault から復元される（`personal` は自動、`dev` は手動。ISS-018） |
 | C-09 | 公開 | リポジトリは公開 |
 | C-10 | 手作業 | App Store のサインイン、Vault のログイン、Pleiades / FileZilla の展開は手作業 |
 | C-11 | Wiki | 反映先の Wiki は、最初のページが作成済みであること。Wiki 上の編集は次の同期で上書きされる |
@@ -142,18 +108,18 @@
 
 ## 8. 受入基準
 
-「現状」は 2026-10-24 に確認できた範囲です。「未検証」は、新規の Mac での通し実行を行っていないことを示します。
+「現状」は、日付がなければ 2026-10-24 に確認できた範囲です。「未検証」は、新規の Mac での通し実行を行っていないことを示します。
 
 | ID | 基準 | 現状 |
 | --- | --- | --- |
-| AC-01 | 初期状態の Mac で `make init` と `make dev` が完了し、`dev` の導入物が揃う | 未検証。検証に使った Mac では `macos` role が Dock の設定で失敗した（KI-14） |
+| AC-01 | 初期状態の Mac で `make init` と `make dev` が完了し、`dev` の導入物が揃う | 未検証。検証に使った Mac では `macos` role が Dock の設定で失敗した（ISS-005） |
 | AC-02 | 同様に `make init` と `make personal` が完了し、`personal` の導入物が揃う | 未検証 |
 | AC-03 | 同じコマンドを再実行しても、破壊的な変更がなく、changed が想定の範囲に収まる | 未検証 |
-| AC-04 | `make check-dev` / `make check-personal` が完走する | **未達**（KI-02、KI-14） |
+| AC-04 | `make check-dev` / `make check-personal` が完走する | **未達**（ISS-007、ISS-005） |
 | AC-05 | CI の静的検査がすべて通る | 達成。PR #16（2026-11-03）で `ansible-lint` の 3 件を解消し、CI がすべて通った |
-| AC-06 | 秘密情報がログ・リポジトリ・設定ファイルに残らない | 設計上は満たす。中断時に askpass の一時ファイルが残る余地がある（KI-10） |
-| AC-07 | 新版の通知から追従 PR の作成までが自動で行われる | 達成。`RELEASE_PAT` の登録後（2026-10-24）、テスト用 dispatch で追従 PR が作られ、CI も起動した。登録後に Jenkins が送った実例は、まだない |
-| AC-08 | `docs/` の変更が、`main` へのマージ後に Wiki へ自動で反映される | 達成。初回の同期（2026-10-24）で、`GITHUB_TOKEN` だけで書き込めることを確認した |
+| AC-06 | 秘密情報がログ・リポジトリ・設定ファイルに残らない | 未解消の課題がある（ISS-020） |
+| AC-07 | 新版の通知から追従 PR の作成までが自動で行われる | **未達**（2026-11-29、ISS-001）。2026-10-24 のテスト用 dispatch では達成した |
+| AC-08 | `docs/` の変更が、`main` へのマージ後に Wiki へ自動で反映される | **未達**の場合がある（2026-11-29、ISS-002）。手でマージしたときは反映される |
 
 ## 9. リスク
 

@@ -2,9 +2,12 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 最終更新 | 2026-10-24（`main` @ `666591a` 時点） |
-| 対応する要件 | [requirements.md](requirements.md) の FR-xx / NFR-xx / AC-xx |
-| 関連 | CI の設計は [basic-design.md](basic-design.md) の 8 章、既知の不具合は [known-issues.md](known-issues.md) |
+| 文書 ID | DOC-006 |
+| 対象 | `.github/workflows/ci.yml` `roles` `scripts` |
+| 確認日 | 2026-11-29 |
+| 確認した版 | `3a9da4b` |
+| 対応する要件 | [requirements.md](requirements.md) の REQ-xxx / AC-xx |
+| 関連 | CI の設計は [basic-design.md](basic-design.md) の 8 章、既知の不具合は [issues.yaml](../registers/issues.yaml) |
 
 ## 1. 方針
 
@@ -14,7 +17,7 @@ CI は Ubuntu 上で動くため、**実機での適用は CI では検証され
 | 層 | 内容 | 実行 | 現状 |
 | --- | --- | --- | --- |
 | 1. 静的検査 | 書式・lint・構文 | CI（自動）とローカル | すべて通る（2026-11-03、PR #16） |
-| 2. ドライラン | `--check` による事前確認 | 手動 | 全体では完走しない。role 単位なら使える（KI-02） |
+| 2. ドライラン | `--check` による事前確認 | 手動 | 全体では完走しない。role 単位なら使える（ISS-007） |
 | 3. 実機検証 | 実際に適用して結果を確認 | 手動 | テストケースを 4 章に定義 |
 
 自動化された実機テストはありません。実機の検証は、変更の影響範囲に応じて 4 章のケースを選んで行います。
@@ -30,7 +33,10 @@ CI と同じ検査をローカルで再現できます。
 | TC-03 | Ansible の静的検査 | `ansible-lint` | 違反なし | 通る（PR #16 で `yaml[line-length]` 3 件を解消） |
 | TC-04 | Playbook の構文 | `ansible-playbook site.yml --syntax-check -e @vars/dev.yml`（`personal` も） | エラーなし | 通る |
 | TC-27 | シェルの静的検査 | `shellcheck scripts/*.sh` | 指摘なし | 通る |
-| TC-28 | Markdown の静的検査 | `npx --yes markdownlint-cli2@0.18.1 README.md "docs/*.md"` | 違反なし | 通る |
+| TC-28 | Markdown の静的検査 | `npx --yes markdownlint-cli2@0.18.1 README.md "docs/**/*.md"` | 違反なし | 通る |
+| TC-29 | 台帳と文書の検査 | `uv run scripts/check_docs.py` | `ok` と件数 | 通る |
+| TC-30 | Python の静的検査と書式 | `pre-commit run --all-files` | 違反なし | 通る |
+| TC-31 | Mermaid の描画 | `ci.yml` の `Render Mermaid diagrams` | すべて描画できる | 通る |
 
 Jenkins の PR 自動レビュー（`ansible-mac-pr-review`）は、上の検査に加えて `yamllint --strict`、`actionlint`、gitleaks、opengrep を必須として実行します（詳細は README の「PR の自動レビュー」）。
 
@@ -38,11 +44,11 @@ CI は TC-04 をプロファイルなしで実行します。ローカルでは�
 
 ## 3. ドライラン（層 2）
 
-`make check-dev` / `make check-personal` は、全体では完走しません（KI-02）。
+`make check-dev` / `make check-personal` は、全体では完走しません（ISS-007）。
 
 | ID | 検査 | コマンド | 期待結果 | 現状 |
 | --- | --- | --- | --- | --- |
-| TC-05 | ドライラン | `make check-dev` / `make check-personal` | 完走する | **未達**（KI-02、KI-14） |
+| TC-05 | ドライラン | `make check-dev` / `make check-personal` | 完走する | **未達**（ISS-007、ISS-005） |
 
 代わりに、role を絞って使います。`homebrew` モジュールの結果は常に changed になるため、差分の確認に向くのは
 `git`、`dotfiles`、`macos`（`/etc/hosts` 以外）などです。
@@ -63,29 +69,29 @@ ansible localhost -m ansible.builtin.debug -a 'msg={{ homebrew_casks | length }}
 
 テストケースの一覧です。「対応」は [requirements.md](requirements.md) の要件です。
 
-| ID | 観点 | 対応 |
+| ID | 観点 | 対応する要件 |
 | --- | --- | --- |
-| TC-06 | 前提ツールの導入 | FR-03 |
-| TC-07 | formula / cask / tap と AI ツールの導入 | FR-04、FR-14、NFR-04 |
-| TC-08 | OpenJDK と jenv | FR-05、NFR-07 |
-| TC-09 | ホスト名 | FR-10 |
-| TC-10 | macOS 設定 | FR-09 |
-| TC-11 | `/etc/hosts` | FR-11 |
-| TC-12 | Git 設定 | FR-12 |
-| TC-13 | dotfiles | FR-13 |
-| TC-14 | MCP サーバの登録 | FR-15 |
-| TC-15 | App Store アプリ | FR-06 |
-| TC-16 | Xcode 依存 formula | FR-07 |
-| TC-17 | 配布物の取得 | FR-08 |
-| TC-18 | npm / uv ツール | FR-16 |
-| TC-19 | アプリ設定の取り込み | FR-17 |
-| TC-20 | プロファイルの差分 | FR-01、FR-02 |
-| TC-21 | 冪等性 | NFR-01 |
-| TC-22 | 部分実行 | FR-18 |
-| TC-23 | pkg 系 cask の sudo（askpass） | FR-20 |
-| TC-24 | 版数の自動追従 | FR-22 |
-| TC-25 | 秘密情報の非残存 | NFR-02 |
-| TC-26 | Wiki ミラー | FR-23 |
+| TC-06 | 前提ツールの導入 | REQ-003 |
+| TC-07 | formula / cask / tap と AI ツールの導入 | REQ-004、REQ-014、REQ-027 |
+| TC-08 | OpenJDK と jenv | REQ-005、REQ-030 |
+| TC-09 | ホスト名 | REQ-010 |
+| TC-10 | macOS 設定 | REQ-009 |
+| TC-11 | `/etc/hosts` | REQ-011 |
+| TC-12 | Git 設定 | REQ-012 |
+| TC-13 | dotfiles | REQ-013 |
+| TC-14 | MCP サーバの登録 | REQ-015 |
+| TC-15 | App Store アプリ | REQ-006 |
+| TC-16 | Xcode 依存 formula | REQ-007 |
+| TC-17 | 配布物の取得 | REQ-008 |
+| TC-18 | npm / uv ツール | REQ-016 |
+| TC-19 | アプリ設定の取り込み | REQ-017 |
+| TC-20 | プロファイルの差分 | REQ-001、REQ-002 |
+| TC-21 | 冪等性 | REQ-024 |
+| TC-22 | 部分実行 | REQ-018 |
+| TC-23 | pkg 系 cask の sudo（askpass） | REQ-020 |
+| TC-24 | 版数の自動追従 | REQ-022 |
+| TC-25 | 秘密情報の非残存 | REQ-025 |
+| TC-26 | Wiki ミラー | REQ-023 |
 
 ### TC-06 前提ツールの導入
 
@@ -158,14 +164,14 @@ git config --global --get init.defaultBranch    # main
 git config --global --get core.editor           # vim
 ```
 
-注意: dotfiles 展開後は `~/.gitconfig` が dotfiles 側のファイルになるため、値は dotfiles の内容で決まる（KI-07）。
+注意: dotfiles 展開後は `~/.gitconfig` が dotfiles 側のファイルになるため、値は dotfiles の内容で決まる（ISS-017）。
 
 ### TC-13 dotfiles
 
 ```bash
 git -C ~/dotfiles status -sb
 ls -l ~/.zshrc                  # ~/dotfiles/home/.zshrc へのシンボリックリンク
-ls -l ~/.secrets.env            # personal: 存在する。dev: 手動の復元後に存在する（KI-08）
+ls -l ~/.secrets.env            # personal: 存在する。dev: 手動の復元後に存在する（ISS-018）
 ```
 
 期待: 取得したブランチが `dotfiles_version` と一致し、設定ファイルがリンクされている。既存ファイルは `~/.dotfiles-backup/<timestamp>/` に退避されている。
@@ -178,7 +184,7 @@ ansible-playbook site.yml --tags mcp                                   # 2 回�
 grep -n '\.secrets\.env' ~/.claude.json                                # $HOME/.secrets.env が展開されずに残っている
 ```
 
-期待: 11 サーバが登録され、再実行しても追加されない。`github` は Docker、`backlog` / `qiita` / `n8n-mcp` は `~/.secrets.env` が必要（KI-08、KI-09）。
+期待: 11 サーバが登録され、再実行しても追加されない。`github` は Docker、`backlog` / `qiita` / `n8n-mcp` は `~/.secrets.env` が必要（ISS-018、ISS-019）。
 
 ### TC-15 App Store アプリ
 
@@ -204,7 +210,7 @@ hdiutil imageinfo ~/Downloads/pleiades-*.dmg > /dev/null && echo "dmg ok"
 tar -tjf ~/Downloads/FileZilla_*_macos-arm64.app.tar.bz2 | head -1
 ```
 
-期待: `dev` は両方、`personal` は FileZilla だけが取得され、壊れていない（KI-13）。
+期待: `dev` は両方、`personal` は FileZilla だけが取得され、壊れていない（ISS-026）。
 
 ### TC-18 npm / uv ツール
 
@@ -243,7 +249,7 @@ mas list | grep -i xcode                # personal: 出力なし
 | role | 2 回目の changed の期待値 |
 | --- | --- |
 | `homebrew` | `brew update` で更新があったときだけ changed。導入済みの formula / cask は ok |
-| `mas` | 取得済みでも changed と表示される（KI-06） |
+| `mas` | 取得済みでも changed と表示される（ISS-016） |
 | `xcode` | `brew update` 由来の changed のみ |
 | `pleiades` / `filezilla` | ok（取得済み） |
 | `macos` | ok（設定が一致していれば） |
@@ -260,7 +266,7 @@ ansible-playbook site.yml --list-tasks --tags git       # git role の 4 タス�
 ansible-playbook site.yml --list-tasks --tags homebrew  # homebrew と xcode の role
 ```
 
-期待: 指定したタグのタスクだけが対象になる。`make <target>` ではプロファイルが引き継がれないことも確認する（KI-03）。
+期待: 指定したタグのタスクだけが対象になる。`make <target>` ではプロファイルが引き継がれないことも確認する（ISS-006）。
 
 ### TC-23 pkg 系 cask の sudo（askpass）
 
@@ -291,14 +297,15 @@ ls -d "${TMPDIR%/}"/ansible.*askpass          # 存在しない
 
 ### TC-26 Wiki ミラー
 
-変換とリンクの検査は、Wiki に書かずにローカルで確認できます。
+生成とリンクの検査は、Wiki に書かずにローカルで確認できます。
 
 ```bash
-mkdir -p /tmp/wiki-check && scripts/sync-wiki.sh /tmp/wiki-check
+mkdir -p /tmp/wiki-check && uv run scripts/sync_wiki.py /tmp/wiki-check
+uv run scripts/sync_wiki.py /tmp/wiki-check --check
 ```
 
-期待: ページの数だけ `write: ...` が出力されて終了コード 0 になる。再実行しても、出力先に差分が出ない。
-`docs/` にリンク切れ（存在しない文書、パス付きのリンク）を入れると、`error: ...` を出して終了コード 1 になり、出力先には何も書かれない。
+期待: ページの数だけ `write: ...` が出力され、続く `--check` は `no differences` で終了コード 0 になる。
+`docs/` にリンク切れを入れると、`error: ...` を出して終了コード 1 になり、出力先には何も書かれない。
 同じ検査は、PR の `Validate Wiki pages` が Linux 上で行う。
 
 反映後（`main` へのマージ、または手動実行の後）は、次を確認します。
@@ -320,11 +327,11 @@ mkdir -p /tmp/wiki-check && scripts/sync-wiki.sh /tmp/wiki-check
 | `Makefile` の変更 | TC-22、`make -n <target>` |
 | ワークフローの変更 | TC-01、TC-03、TC-24（版数追従）、TC-26（Wiki ミラー） |
 | `docs/` の追加・改名・リンクの変更 | TC-26（PR の `Validate Wiki pages`） |
-| ドキュメントのみ | PR の Markdown プレビューで、Mermaid の描画・表・リンクを確認する |
+| ドキュメントのみ | TC-28、TC-29、TC-31 |
 
 ## 6. 検証の記録
 
-この文書を作成した 2026-10-24 に確認した事項です。
+2026-10-24 以降に確認した事項です。2026-11-29 の分は表の末尾にあります。
 
 | 実施内容 | 結果 |
 | --- | --- |
@@ -332,10 +339,10 @@ mkdir -p /tmp/wiki-check && scripts/sync-wiki.sh /tmp/wiki-check
 | `yamllint .` | warning 3 件（`roles/mcp/defaults/main.yml` の 25・102 行目、更新ワークフローの 107 行目） |
 | 変数展開の件数 | formula は共通 21 / `dev` 38 / `personal` 21、cask は 24 / 28 / 27、MAS は 4 / 8 / 6 |
 | `make -n xcode`、`make -n mcp` | `Nothing to be done` / `No rule to make target` |
-| `ansible-playbook site.yml --check -e @vars/dev.yml`（検証に使った Mac） | `macos : Set Dock icon size` で失敗（KI-14） |
+| `ansible-playbook site.yml --check -e @vars/dev.yml`（検証に使った Mac） | `macos : Set Dock icon size` で失敗（ISS-005） |
 | `--check --tags git` / `dotfiles` / `mcp` | 完走 |
-| `--check` で非空パスワードを渡して `homebrew` | askpass の書き込みで失敗（KI-02） |
-| `--check` で空パスワードを渡して `macos`（`/etc/hosts`） | `sudo: a password is required` で失敗（KI-02） |
+| `--check` で非空パスワードを渡して `homebrew` | askpass の書き込みで失敗（ISS-007） |
+| `--check` で空パスワードを渡して `macos`（`/etc/hosts`） | `sudo: a password is required` で失敗（ISS-007） |
 | 更新ワークフローの実行履歴（`RELEASE_PAT` の登録前） | 4 件（2026-07-15、2026-08-19、2026-08-26、2026-10-16）すべて失敗。後の 2 件はログで `Input required and not supplied: token` を確認。`RELEASE_PAT` が未登録だった |
 | `main` のブランチ保護（2026-10-24） | なし（ruleset もなし）。2026-11-03 に設定した（`basic-design.md` の 8.3） |
 | `main` のブランチ保護の設定内容（API の応答） | 必須チェックは `Format, Indent, Static Check`、承認数 0、管理者には強制しない、force push と削除は禁止 |
@@ -359,3 +366,8 @@ mkdir -p /tmp/wiki-check && scripts/sync-wiki.sh /tmp/wiki-check
 | `hadolint`・`bandit` | 対象のファイル（Dockerfile、Python）がないため導入していない |
 
 新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、この時点では実施していません。
+| 2026-11-29: 更新ワークフローの実行履歴 | 2026-11-14 と 11-16 の実行が `Input required and not supplied: token` で失敗（ISS-001） |
+| 2026-11-29: PR #23 のマージ後の実行と公開 Wiki | `main` の CI と Wiki 同期の実行がなく、Wiki は古い（ISS-002） |
+| 2026-11-29: 検証に使った Mac の読み取り確認 | `tilesize` は float（ISS-005）。MCP の `qiita` の登録内容が定義と異なる（ISS-010）。`/etc/hosts` の管理ブロックとホスト名の一致は期待どおり。`brew`・`mas` に定義との差がある（ISS-011、ISS-035） |
+| 2026-11-29: `brew info` による導入対象の確認 | `qview` は disabled（ISS-009）、`openjdk@8` / `@11` は deprecated（ISS-029）、`packer` は未信頼の tap で読み込めない（ISS-004） |
+| 2026-11-29: 確認していないこと | 新規の Mac での通し実行、ほかの Mac の状態、`scutil --set` の権限（ISS-013）、取り込み後の dotfiles 更新（ISS-014） |

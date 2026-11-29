@@ -47,7 +47,7 @@ Homebrew・App Store アプリ・macOS 設定・Git 設定・dotfiles・Claude C
    make personal   # 普段使い用（コミュニケーション / エンタメ + 共通セット、開発ツールなし）
    ```
 
-実行後に、Pleiades / FileZilla の展開など、いくつか手作業が残ります。詳しくは [docs/operations.md](docs/operations.md) を参照してください。
+実行後に、Pleiades / FileZilla の展開など、いくつか手作業が残ります。詳しくは [docs/design/operations.md](docs/design/operations.md) を参照してください。
 
 ## make ターゲット
 
@@ -56,7 +56,7 @@ Homebrew・App Store アプリ・macOS 設定・Git 設定・dotfiles・Claude C
 | `make init` | 前提条件（Homebrew / Ansible / collection）のセットアップ |
 | `make dev` | 開発用の全体適用（playbook + npm グローバルパッケージ + uv ツール） |
 | `make personal` | 普段使い用の全体適用（playbook のみ） |
-| `make check-dev` / `make check-personal` | ドライラン（現状は最後まで完走しません。[KI-02](docs/known-issues.md)） |
+| `make check-dev` / `make check-personal` | ドライラン（現状は最後まで完走しません。[ISS-007](docs/registers/issues.yaml)） |
 | `make homebrew` | Homebrew の formula / cask |
 | `make mas` | App Store アプリ |
 | `make pleiades` | Pleiades DMG の取得 |
@@ -69,16 +69,16 @@ Homebrew・App Store アプリ・macOS 設定・Git 設定・dotfiles・Claude C
 
 > **部分実行のターゲットはプロファイルを引き継ぎません**（共通セットだけで動きます）。
 > 特に `make macos` はホスト名の用途名が消え、`make pleiades` は何も取得しません。
-> プロファイルを保つには `ansible-playbook site.yml --tags macos -e @vars/dev.yml` のように直接実行してください（[KI-03](docs/known-issues.md)）。
-> また、`make xcode` は何も実行せず、MCP サーバ登録用のターゲットはありません（[KI-04](docs/known-issues.md)）。
+> プロファイルを保つには `ansible-playbook site.yml --tags macos -e @vars/dev.yml` のように直接実行してください（[ISS-006](docs/registers/issues.yaml)）。
+> また、`make xcode` は何も実行せず、MCP サーバ登録用のターゲットはありません（[ISS-015](docs/registers/issues.yaml)）。
 > MCP は `ansible-playbook site.yml --tags mcp` で実行します。
 
-ドライランや部分実行の使い分けは、[docs/operations.md](docs/operations.md) の 3 章にあります。
+ドライランや部分実行の使い分けは、[docs/design/operations.md](docs/design/operations.md) の 3 章にあります。
 
 ## プロファイル
 
 2 つの違いは「開発に必要なものを入れるか」です。両者に共通する互換 CLI、エディタ、Office、AI ツールなどは、この環境を反映するために共通セットへ置いています。
-個々のパッケージは [docs/catalog.md](docs/catalog.md) を参照してください。
+個々のパッケージは [docs/design/catalog.md](docs/design/catalog.md) を参照してください。
 
 | | 開発用 (`dev`) | 普段使い (`personal`) |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Homebrew・App Store アプリ・macOS 設定・Git 設定・dotfiles・Claude C
 そのため playbook は実行の冒頭で **macOS のログインパスワード**を尋ね、Ansible の `become`（`/etc/hosts` の書き換え）と、Homebrew cask 用の askpass ヘルパの両方で使います。
 `sudo make ...` は使わず、通常ユーザーで実行してください。`git` / `dotfiles` のように sudo が不要な対象だけを実行するときは、空のまま Enter で構いません。
 
-**Mac App Store**: `mas` は App Store へのサインインが必要です。失敗する場合の確認事項は [docs/operations.md](docs/operations.md) の 6 章にあります。
+**Mac App Store**: `mas` は App Store へのサインインが必要です。失敗する場合の確認事項は [docs/design/operations.md](docs/design/operations.md) の 6 章にあります。
 
 **手作業が残るもの**: Pleiades（`~/Downloads` の DMG）と FileZilla（`.app.tar.bz2`）は、取得までを自動化しています。インストールは手作業です。
 
@@ -137,9 +137,11 @@ ansible-mac/
 │   └── mcp/                  # Claude Code の MCP サーバ登録
 ├── scripts/
 │   ├── import-app-settings.sh  # 現環境のアプリ設定を dotfiles へ取り込み
-│   └── sync-wiki.sh            # docs/ を GitHub Wiki 用に変換
+│   ├── check_docs.py           # 台帳と文書の検査
+│   ├── sync_wiki.py            # docs/ から GitHub Wiki を生成（--check で差分検出）
+│   └── update_changes.py       # git の履歴から変更の台帳を生成
 ├── .github/workflows/        # CI、版数追従 PR の自動作成、docs/ の Wiki ミラー
-└── docs/                     # 要件定義・基本設計・詳細設計・運用ドキュメント（Wiki にも反映）
+└── docs/                     # 設計（design/）と台帳（registers/）。Wiki にも反映
 ```
 
 ## CI
@@ -152,11 +154,15 @@ GitHub Actions（`pull_request` と `main` への push）で、次のチェッ�
 | `shfmt` | Shell スクリプトのフォーマットチェック |
 | `shellcheck` | Shell スクリプトの静的チェック |
 | `markdownlint-cli2` | Markdown（`README.md` と `docs/`）の静的チェック |
+| `ruff`（pre-commit） | Python スクリプトの静的チェックと書式 |
+| `scripts/check_docs.py` | 台帳の ID・参照・必須項目、パス、リンク、文書の見出し表 |
+| `mermaid-cli` | Mermaid の図が描画できること |
+| `scripts/sync_wiki.py` | Wiki の生成と、生成結果の再確認（`--check`） |
 | `ansible-lint` | Ansible の静的チェック |
 | `ansible-playbook --syntax-check` | Playbook の構文チェック |
 
 別に、Pleiades / FileZilla の新版を `group_vars/all.yml` に反映する PR を自動作成するワークフローがあります
-（Jenkins の Mirror Pipeline から `repository_dispatch` を受信。Secrets の `RELEASE_PAT` が必要です。[運用手順書](docs/operations.md)）。
+（Jenkins の Mirror Pipeline から `repository_dispatch` を受信。Secrets の `RELEASE_PAT` が必要です。[運用手順書](docs/design/operations.md)）。
 
 ## PR の自動レビュー
 
@@ -185,13 +191,10 @@ PR を作ると、Jenkins（`GitHub/ansible-mac-pr-review`）が Copilot / Claud
 
 | 文書 | 内容 |
 | --- | --- |
-| [docs/requirements.md](docs/requirements.md) | 要件定義書 |
-| [docs/basic-design.md](docs/basic-design.md) | 基本設計書 |
-| [docs/detailed-design.md](docs/detailed-design.md) | 詳細設計書（変数一覧・role ごとの処理を含む） |
-| [docs/catalog.md](docs/catalog.md) | 導入対象カタログ（formula / cask / MAS / MCP など） |
-| [docs/operations.md](docs/operations.md) | 運用手順書・トラブルシューティング |
-| [docs/testing.md](docs/testing.md) | テスト・品質 |
-| [docs/design-decisions.md](docs/design-decisions.md) | 設計判断記録 |
-| [docs/known-issues.md](docs/known-issues.md) | 既知の課題と改善候補 |
+| [docs/README.md](docs/README.md) | 索引と、目的別の読み方 |
+| [docs/AGENTS.md](docs/AGENTS.md) | AI が読む順番、更新の約束、用語 |
+| [docs/design/](docs/design) | 要件定義、基本設計、詳細設計、データモデル、Q&A、カタログ、運用、テスト、設計判断 |
+| [docs/registers/issues.yaml](docs/registers/issues.yaml) | 弱点と不具合の台帳 |
+| [docs/registers/changes.yaml](docs/registers/changes.yaml) | 機能追加と修正の履歴 |
 
-全体の索引は [docs/README.md](docs/README.md) です。同じ内容は [GitHub Wiki](https://github.com/jqit-yukiono/ansible-mac/wiki) でも読めます（`docs/` の自動ミラー。編集は `docs/` に対して行ってください）。
+同じ内容は [GitHub Wiki](https://github.com/jqit-yukiono/ansible-mac/wiki) でも読めます（`docs/` から生成。編集は `docs/` に対して行ってください）。
