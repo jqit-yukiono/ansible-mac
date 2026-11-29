@@ -420,3 +420,12 @@ changes:
       - CMP-003
       - CMP-018
     resolved_issues: []
+  - id: CHG-040
+    date: '2026-11-30'
+    type: chore
+    summary: filezilla_version を 3.72.1 に更新
+    commit: a076f07
+    pr: 25
+    components:
+      - CMP-003
+    resolved_issues: []
