@@ -373,5 +373,6 @@ uv run scripts/sync_wiki.py /tmp/wiki-check --check
 | 2026-11-29: PR #24 への `REQUEST_CHANGES` の処理 | `request-human` ジョブが `Can't disable auto-merge for this pull request` で失敗（ISS-036） |
 | 2026-11-30: `ansible-mac-pr-review` #20 のログ | opengrep の FAIL は、検査用スクリプト自身への指摘だった（ISS-037） |
 | 2026-11-30: PR #24 を手動でマージした後 | `main` の CI と `Sync docs to Wiki` が成功し、Wiki は `docs/` と差分なし（`--check`） |
+| 2026-11-30: PR #26 の自動レビューと自動マージ | opengrep は PASS（ISS-037 を解消）。マージ後の `main` の CI と Wiki 同期が成功し、Wiki は `docs/` と差分なし（ISS-002 を解消） |
 
 新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、2026-11-29 の時点でも実施していません。

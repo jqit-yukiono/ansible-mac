@@ -31,15 +31,16 @@ issues:
     severity: high
     type: bug
     confirmation: confirmed
-    status: open
+    status: fixed
     evidence:
       - "PR #23 のマージ者は github-actions[bot]。commit 3a9da4b に CI と Sync docs to Wiki の run がない"
       - "公開 Wiki の catalog は、PR #23 の前の件数のまま（2026-11-29 に確認）"
       - ".github/workflows/copilot-review-handler.yml:160"
+      - "2026-11-30 に、RELEASE_PAT を直した後の自動マージ（PR #26、commit 122c613）で main の CI と Sync docs to Wiki が成功した"
     impact: main が検査されず、Wiki が docs/ と食い違う。失敗にならないので気づけない
     fix: >-
-      RELEASE_PAT を直す（ISS-001）。GITHUB_TOKEN へ切り替わった場合に失敗させるか、マージ後に同期を起動する。
-      原因が GITHUB_TOKEN への切り替えであることは推定
+      RELEASE_PAT を登録し直した（コードの変更はない）。RELEASE_PAT が空や失効になると
+      GITHUB_TOKEN に切り替わって再発する。検知は ISS-022
     components: [CMP-016, CMP-017]
     prs: []
   - id: ISS-003
@@ -416,15 +417,14 @@ issues:
     severity: medium
     type: bug
     confirmation: confirmed
-    status: fixing
+    status: fixed
     evidence:
       - "PR #24 と #25 のレビューコメントで opengrep (yaml, bash) が FAIL（2026-11-29）。#25 の差分は版数の 1 行"
       - >-
         ansible-mac-pr-review #20 のログで、Jenkins が workspace に書き出した verify_20/OPENGREP_SCAN.sh の
         引用符なしの変数がルールに一致していた
+      - "2026-11-30 の PR #26 のレビューで opengrep (yaml, bash) が PASS"
     impact: コードに指摘がなくても VERDICT が REQUEST_CHANGES になり、自動マージされない
-    fix: >-
-      jenkins-cli の PR 377（2026-11-30 にマージ）で、そのビルドの verify ディレクトリを検査対象から外した。
-      次のレビューで PASS になることを確認したら fixed にする
+    fix: jenkins-cli の PR 377（2026-11-30 にマージ）で、そのビルドの verify ディレクトリを検査対象から外した
     components: [CMP-016]
     prs: []
