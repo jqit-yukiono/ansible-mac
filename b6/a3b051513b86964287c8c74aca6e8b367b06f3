@@ -1,0 +1,88 @@
+docs/design/testing.md
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-35,40-299,301-302,305-306,309-329,331-333,335-368
+  s_2d92bd0de0c146::t_7bc76b45f1339a 36-39,300,303-304,307-308,330,334,369-373
+pyproject.toml
+  s_2d92bd0de0c146::t_288bdc11396c70 3
+  s_2d92bd0de0c146::t_a3141124de24c8 1-2,4-6
+docs/registers/issues.yaml
+  s_2d92bd0de0c146::t_d1078d07e34da7 10,20,35,155
+  s_2d92bd0de0c146::t_2ce50cc9654402 132
+  s_2d92bd0de0c146::t_a1e991663d144c 317
+  s_2d92bd0de0c146::t_b8ef792f70c178 1-9,11-19,21-34,36-131,133-154,156-316,318-392
+scripts/sync_wiki.py
+  s_2d92bd0de0c146::t_6496cf31646f03 1-148,150-153,161-191,195-275,282-331
+  s_2d92bd0de0c146::t_156569841ec68a 149,154-160,192-194,276-281
+docs/README.md
+  s_2d92bd0de0c146::t_78a7b885d4e0a6 3-4,6,8-9,13-19,22-28,30,32-52,58-65,67,69-70,72-73
+.github/workflows/sync-wiki.yml
+  s_2d92bd0de0c146::t_dabbb9c2fa87c0 18,25,42-49,54-55,71-78,91
+scripts/render_mermaid.sh
+  s_2d92bd0de0c146::t_dabbb9c2fa87c0 29-33
+  s_2d92bd0de0c146::t_21c6d57046ee73 1-28,34-41
+.ansible-lint
+  s_2d92bd0de0c146::t_d38a717d437d27 3-5
+docs/registers/requirements.yaml
+  s_2d92bd0de0c146::t_cdd34b16f8fd7b 1-105
+docs/design/catalog.md
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-284
+docs/registers/changes.yaml
+  s_2d92bd0de0c146::t_92388315615256 1-7
+  s_2d92bd0de0c146::t_faf90225606f36 8-422
+docs/registers/components.yaml
+  s_2d92bd0de0c146::t_166bb03660d044 1-20,22-26,28-32,34-56,58-68,70-74,76-111
+  s_2d92bd0de0c146::t_adc670d9853508 21,27,33,57,69,75
+docs/design/basic-design.md
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-77,79-105,109-111,114,116-402,404-405,409-412,414-434,436-449,451-452,454-459,461-462,464-466,468-472,478-483,485-486,505-506,508,510-511,523,525
+  s_2d92bd0de0c146::t_7bc76b45f1339a 78,106-108,112-113,115,403,406-408,413,435,450,453,460,463,467,473-477,484,487-504,507,509,512-522,524,526-539
+README.md
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 50,59,72-73,76,81,111,165
+  s_2d92bd0de0c146::t_7bc76b45f1339a 140-142,144,157-160,194-200
+.pre-commit-config.yaml
+  s_2d92bd0de0c146::t_139cf01ff8f42d 1-8
+scripts/update_changes.py
+  s_2d92bd0de0c146::t_604566496cc9cf 97-103
+  s_2d92bd0de0c146::t_d4b3fddd404761 1-33,41-96,104-109
+  s_2d92bd0de0c146::t_eb076b4f68e388 34-40
+scripts/check_docs.py
+  s_2d92bd0de0c146::t_fbe83cd0b47f88 1-79,88-89,93-220,226-234,238-249,253-261
+  s_2d92bd0de0c146::t_156569841ec68a 80-87,90-92,221-225,235-237,250-252
+docs/design/design-decisions.md
+  s_2d92bd0de0c146::t_bd4d87099730c6 83
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-33,35-82,84-184
+  s_2d92bd0de0c146::t_7bc76b45f1339a 34,185-194
+docs/design/requirements.md
+  s_2d92bd0de0c146::t_7bc76b45f1339a 111,120-122
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-110,112-119,123-150
+docs/design/detailed-design.md
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-374,376,378-380,401,405-417,419-420,424-455,457,459-466,468,483-491,494-508
+  s_2d92bd0de0c146::t_7bc76b45f1339a 375,377,381-400,402-404,418,421-423,456,458,467,469-482,492-493
+docs/design/data-model.md
+  s_2d92bd0de0c146::t_ee6b81d03d2b73 1-67
+docs/design/qa.md
+  s_2d92bd0de0c146::t_5d40110bd9097f 1-44
+docs/design/operations.md
+  s_2d92bd0de0c146::t_9d2d05c9e1e2eb 1-149,151,153-155,158-159,162-167,177-233,237-241,243-264,266,269-290
+  s_2d92bd0de0c146::t_45fba9009bf37c 265
+  s_2d92bd0de0c146::t_7bc76b45f1339a 150,152,156-157,160-161,168-176,234-236,242,267-268
+.github/workflows/ci.yml
+  s_2d92bd0de0c146::t_4a87e5eddf931a 57-67
+  s_2d92bd0de0c146::t_8f21a38a7878ef 50
+docs/AGENTS.md
+  s_2d92bd0de0c146::t_278ac7c2c6f867 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6a3b051513b86964287c8c74aca6e8b367b06f3",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
