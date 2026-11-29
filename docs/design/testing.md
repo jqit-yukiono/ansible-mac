@@ -371,5 +371,7 @@ uv run scripts/sync_wiki.py /tmp/wiki-check --check
 | 2026-11-29: 確認していないこと | 新規の Mac での通し実行、ほかの Mac の状態、`scutil --set` の権限（ISS-013）、取り込み後の dotfiles 更新（ISS-014） |
 | 2026-11-29: `RELEASE_PAT` を登録し直した後の dispatch `update-filezilla` | 成功。PR #25 が作られ、差分は `group_vars/all.yml` の 1 行（ISS-001 を解消） |
 | 2026-11-29: PR #24 への `REQUEST_CHANGES` の処理 | `request-human` ジョブが `Can't disable auto-merge for this pull request` で失敗（ISS-036） |
+| 2026-11-30: `ansible-mac-pr-review` #20 のログ | opengrep の FAIL は、検査用スクリプト自身への指摘だった（ISS-037） |
+| 2026-11-30: PR #24 を手動でマージした後 | `main` の CI と `Sync docs to Wiki` が成功し、Wiki は `docs/` と差分なし（`--check`） |
 
 新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、2026-11-29 の時点でも実施していません。

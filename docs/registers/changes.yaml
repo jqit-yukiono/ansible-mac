@@ -427,3 +427,14 @@ changes:
     components:
       - CMP-003
     resolved_issues: []
+  - id: CHG-041
+    date: '2026-11-30'
+    type: docs
+    summary: 文書を design と registers に再構成し、台帳の検査と Wiki 生成を追加
+    commit: 9b84cd8
+    pr: 24
+    components:
+      - CMP-014
+      - CMP-017
+      - CMP-018
+    resolved_issues: []
