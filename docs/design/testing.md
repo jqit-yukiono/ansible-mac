@@ -402,7 +402,7 @@ THUNDERBIRD_BACKUP_PASSWORD='...' make export-thunderbird THUNDERBIRD_EXPORT_DIR
 | 2026-11-30: `ansible-mac-pr-review` #20 のログ | opengrep の FAIL は、検査用スクリプト自身への指摘だった（ISS-037） |
 | 2026-11-30: PR #24 を手動でマージした後 | `main` の CI と `Sync docs to Wiki` が成功し、Wiki は `docs/` と差分なし（`--check`） |
 | 2026-11-30: PR #26 の自動レビューと自動マージ | opengrep は PASS（ISS-037 を解消）。マージ後の `main` の CI と Wiki 同期が成功し、Wiki は `docs/` と差分なし（ISS-002 を解消） |
-| 2026-12-03: `thunderbird.py` の自動テスト（macOS 標準の Python 3.9 と新しい Python） | 14 件が成功（書き出しの除外、配布の冪等性、`seed` と `enforce`、起動中の動作、暗号化と復元、誤ったパスワード） |
+| 2026-12-03: `thunderbird.py` の自動テスト（macOS 標準の Python 3.9 と新しい Python） | 18 件が成功（書き出しの除外、配布の冪等性、`seed` と `enforce`、起動済みの判定、起動中の動作、プロファイルが決まらないときの停止、暗号化と復元、誤ったパスワード、終了後の再確認、暗号化の失敗時に前のアーカイブが残ること） |
 | 2026-12-03: 検証に使った Mac の実プロファイルを、別のディレクトリへ書き出し | 368 項目を書き出し、パスワード・トークンらしい項目と絶対パスは 0 件。実プロファイルは変更されていない（`find -newer` で確認） |
 | 2026-12-03: `thunderbird` role を、合成したプロファイルと偽の `HOME` で実行 | 1 回目は changed 2、2 回目は changed 0、`--check` は何も書かない。ローカルフォルダーのメールが復元された |
 | 2026-12-03: 確認していないこと | 新しい Mac での実際の配布と Thunderbird の起動（アカウントが認識されるか、OAuth の再認証）、起動中の `Mail/` の書き出しの整合、`-CreateProfile` を使わない新規プロファイルの作成が Thunderbird に受け入れられること |

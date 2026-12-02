@@ -1,27 +1,27 @@
 """Export, apply and restore Thunderbird settings. Standard library only (Python 3.9+).
 
 Usage:
-  thunderbird.py export --out DIR [--local-data] [--profile-root DIR]
-  thunderbird.py apply --src DIR [--mode seed|enforce] [--check] [--profile-root DIR]
-  thunderbird.py restore-local --src FILE [--check] [--quit-running] [--profile-root DIR]
+  thunderbird.py export --out DIR [--local-data] [--profile NAME]
+  thunderbird.py apply --src DIR [--mode seed|enforce] [--check] [--profile NAME]
+  thunderbird.py restore-local --src FILE [--check] [--quit-running] [--profile NAME]
 
 - export: writes DIR/user.js (accounts, identities, SMTP, calendars, address books and UI
   settings taken from prefs.js) and, with --local-data, the encrypted DIR/local-data.tar.gz.enc.
   Secret-like keys, runtime state and absolute paths are left out.
-- apply: puts SRC/user.js into the default profile (creating the profile when there is none).
-  Thunderbird reads user.js at the start and keeps the values in prefs.js, so it is safe while
-  Thunderbird is running.
-  seed (default): only for a profile that has never been started. After the first start the
-  managed user.js is removed, because user.js would reset later changes (a new account, for
-  example) at every start.
-  enforce: keep user.js, so that the exported values are restored at every start.
+- apply: puts the exported settings into the default profile (creating the profile when
+  Thunderbird has none). It is safe while Thunderbird is running.
+  seed (default): writes prefs.js of a profile that has never been started. Thunderbird then owns
+  prefs.js as usual, so later changes (a new account, for example) are kept.
+  enforce: writes user.js, which resets the exported values at every start.
+- --profile: a profile directory name under Profiles/ or an absolute path. Needed only when
+  profiles.ini lists several profiles and none of them is the default.
 - restore-local: restores the local-only data (local folders, POP3 mail, local address book and
   calendar) into a profile that has never been started.
   The password is read from the environment variable THUNDERBIRD_BACKUP_PASSWORD.
 
 Messages that end with "changed=true" / "changed=false" are read by the Ansible role.
 Exit codes: 0 done, 2 usage or missing input, 3 skipped because Thunderbird is running,
-4 skipped because the password is missing or the profile is already in use.
+4 skipped (no password, or the profile has been started), 5 failed (wrong password, broken archive).
 """
 
 from __future__ import annotations
@@ -50,6 +50,18 @@ PBKDF2_ITERATIONS = "600000"
 EXIT_USAGE = 2
 EXIT_RUNNING = 3
 EXIT_SKIPPED = 4
+EXIT_FAILED = 5
+
+# Files that Thunderbird creates when a profile is started. Their presence means "started".
+STARTED_FILES = (
+    "times.json",
+    "compatibility.ini",
+    "key4.db",
+    "cert9.db",
+    "places.sqlite",
+    "xulstore.json",
+    "extensions.json",
+)
 
 PREF_LINE = re.compile(r'^user_pref\("((?:[^"\\]|\\.)*)",\s*(.*)\);\s*$')
 SECRET_KEY = re.compile(r"pass(word|wd)?|secret|token|api_?key|credential", re.IGNORECASE)
@@ -81,7 +93,8 @@ DENIED_PREFIXES = (
     "storage.vacuum.",
     "toolkit.",
 )
-ABSOLUTE_PATH = re.compile(r'"/(Users|Volumes|private|var|tmp)/')
+# A string value that is a path with two or more segments, for example "/Volumes/x/y".
+ABSOLUTE_PATH = re.compile(r'"(?:/[^/"\s]+){2,}')
 
 
 def log(message):
@@ -185,8 +198,32 @@ def find_default_profile(root):
     return None
 
 
+def has_started(profile):
+    """True when Thunderbird has been started on this profile."""
+    return any((profile / name).exists() for name in STARTED_FILES)
+
+
+def resolve_profile(root, selected):
+    """Return (profile or None, error message or None)."""
+    if selected:
+        chosen = Path(selected).expanduser()
+        chosen = chosen if chosen.is_absolute() else root / "Profiles" / selected
+        if chosen.is_dir():
+            return chosen, None
+        return None, "profile not found: " + str(chosen)
+    profile = find_default_profile(root)
+    if profile is None and read_profiles_ini(root)[0]:
+        return None, (
+            "profiles.ini lists profiles but none is the default. "
+            "Choose one with --profile (a directory name under Profiles/)."
+        )
+    return profile, None
+
+
 def create_profile(root):
     """Create an empty default profile. Thunderbird fills it in at the first start."""
+    if read_profiles_ini(root)[0]:
+        raise RuntimeError("profiles.ini already lists profiles; not replacing it")
     suffix = "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(8))
     relative = "Profiles/%s.%s" % (suffix, PROFILE_NAME)
     (root / relative).mkdir(parents=True, exist_ok=True)
@@ -266,8 +303,16 @@ def make_local_archive(profile, destination):
         with tarfile.open(plain, "w:gz") as archive:
             for item in sorted(staging.iterdir()):
                 archive.add(item, arcname=item.name)
-        run_openssl("encrypt", plain, destination)
-    os.chmod(destination, 0o600)
+        # Encrypt next to the target and replace it at the end, so that a failure or an
+        # interruption never leaves a broken file in place of the previous good archive.
+        temporary = destination.with_name(destination.name + ".tmp")
+        try:
+            run_openssl("encrypt", plain, temporary)
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, destination)
+        finally:
+            if temporary.exists():
+                temporary.unlink()
     return found
 
 
@@ -288,7 +333,10 @@ def safe_extract(archive_path, destination):
 
 def cmd_export(args):
     root = Path(args.profile_root).expanduser()
-    profile = find_default_profile(root)
+    profile, problem = resolve_profile(root, args.profile)
+    if problem:
+        log("error: " + problem)
+        return EXIT_USAGE
     if profile is None or not (profile / "prefs.js").is_file():
         log("error: no Thunderbird profile with a prefs.js under " + str(root))
         return EXIT_USAGE
@@ -326,29 +374,36 @@ def cmd_apply(args):
     if not source.is_file():
         log("error: %s not found" % source)
         return EXIT_USAGE
-    profile = find_default_profile(root)
+    profile, problem = resolve_profile(root, args.profile)
+    if problem:
+        log("error: " + problem)
+        return EXIT_USAGE
     new = source.read_text()
-    old = None
-    if profile is not None and (profile / "user.js").is_file():
-        old = (profile / "user.js").read_text()
-    if args.mode == "seed" and profile is not None and (profile / "prefs.js").exists():
-        # Already started: prefs.js holds the settings now. Drop the managed user.js only.
-        removable = old is not None and old.startswith(MARKER)
+    if profile is not None and args.mode == "seed" and has_started(profile):
+        # prefs.js is Thunderbird's own now. Only drop a user.js that an earlier enforce left.
+        leftover = profile / "user.js"
+        removable = leftover.is_file() and leftover.read_text().startswith(MARKER)
         if removable and not args.check:
-            (profile / "user.js").unlink()
+            leftover.unlink()
         log("this profile has been started before, so the settings are not seeded")
         log("changed=" + ("true" if removable else "false"))
         return 0
+    target_name = "prefs.js" if args.mode == "seed" else "user.js"
+    old = None
+    if profile is not None and (profile / target_name).is_file():
+        old = (profile / target_name).read_text(errors="replace")
     changed = profile is None or old != new
     if changed and not args.check:
         if profile is None:
             profile = create_profile(root)
             log("created a profile: " + str(profile))
+        profile.mkdir(parents=True, exist_ok=True)
+        target = profile / target_name
         if old is not None and not old.startswith(MARKER):
-            backup = profile / ("user.js.bak-" + time.strftime("%Y%m%d%H%M%S"))
-            shutil.copy2(profile / "user.js", backup)
-            log("backed up the existing user.js: " + backup.name)
-        write_atomic(profile / "user.js", new)
+            backup = profile / (target_name + ".bak-" + time.strftime("%Y%m%d%H%M%S"))
+            shutil.copy2(target, backup)
+            log("backed up the existing %s: %s" % (target_name, backup.name))
+        write_atomic(target, new)
         if is_running():
             log("Thunderbird is running. The settings apply at the next start.")
     log("changed=" + ("true" if changed else "false"))
@@ -361,15 +416,21 @@ def cmd_restore_local(args):
     if not archive.is_file():
         log("error: %s not found" % archive)
         return EXIT_USAGE
-    profile = find_default_profile(root)
+    profile, problem = resolve_profile(root, args.profile)
+    if problem:
+        log("error: " + problem)
+        return EXIT_USAGE
     if profile is None:
-        log("skipped: no profile yet. Apply user.js first.")
+        log("skipped: no profile yet. Apply the settings first.")
         return EXIT_SKIPPED
     if (profile / RESTORED_MARKER).exists():
         log("changed=false")
         return 0
-    if (profile / "prefs.js").exists():
-        log("skipped: this profile has been started before. Restoring would overwrite its data.")
+    started_message = (
+        "skipped: this profile has been started before. Restoring would overwrite data."
+    )
+    if has_started(profile):
+        log(started_message)
         return EXIT_SKIPPED
     if is_running() and not args.quit_running:
         log("skipped: Thunderbird is running. Quit it, or use --quit-running.")
@@ -383,6 +444,10 @@ def cmd_restore_local(args):
     if is_running() and not quit_thunderbird():
         log("error: Thunderbird did not quit")
         return EXIT_RUNNING
+    # Thunderbird writes its files while it quits, so look at the profile again.
+    if has_started(profile):
+        log(started_message)
+        return EXIT_SKIPPED
     with tempfile.TemporaryDirectory() as work:
         plain = Path(work) / "data.tar.gz"
         extracted = Path(work) / "data"
@@ -390,17 +455,20 @@ def cmd_restore_local(args):
         try:
             run_openssl("decrypt", archive, plain)
             safe_extract(plain, extracted)
-        except (RuntimeError, tarfile.TarError) as error:
+        except (RuntimeError, tarfile.TarError, OSError) as error:
             log("error: " + str(error))
-            return EXIT_SKIPPED
-        count = 0
+            return EXIT_FAILED
+        restored, kept = 0, 0
         for item in sorted(p for p in extracted.rglob("*") if p.is_file()):
             target = profile / item.relative_to(extracted)
+            if target.exists():
+                kept += 1
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(item, target)
-            count += 1
+            restored += 1
     (profile / RESTORED_MARKER).write_text(time.strftime("%Y-%m-%dT%H:%M:%S") + "\n")
-    log("restored %d files into %s" % (count, profile.name))
+    log("restored %d files into %s (%d existing files kept)" % (restored, profile.name, kept))
     log("changed=true")
     return 0
 
@@ -421,6 +489,7 @@ def main(argv=None):
     restore.add_argument("--check", action="store_true")
     restore.add_argument("--quit-running", action="store_true")
     for command in (export, apply, restore):
+        command.add_argument("--profile", default="")
         command.add_argument("--profile-root", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     handler = {"export": cmd_export, "apply": cmd_apply, "restore-local": cmd_restore_local}

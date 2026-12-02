@@ -22,6 +22,7 @@
           '--profile-root', thunderbird_profile_root,
           'apply', '--src', thunderbird_settings_dir, '--mode', thunderbird_settings_mode
         ] + (['--check'] if ansible_check_mode else [])
+          + (['--profile', thunderbird_profile] if thunderbird_profile | length > 0 else [])
       }}
   register: thunderbird_apply
   changed_when: "'changed=true' in thunderbird_apply.stdout"
@@ -53,6 +54,7 @@
           'restore-local', '--src', thunderbird_local_data_archive
         ] + (['--check'] if ansible_check_mode else [])
           + (['--quit-running'] if thunderbird_quit_running else [])
+          + (['--profile', thunderbird_profile] if thunderbird_profile | length > 0 else [])
       }}
     expand_argument_vars: false
   register: thunderbird_restore

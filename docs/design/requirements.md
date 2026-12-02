@@ -68,8 +68,8 @@
 | S-5 | 現環境のアプリ設定を保存 | `make dotfiles` → `make import-settings` → 差分を確認して dotfiles にコミット |
 | S-6 | Pleiades / FileZilla の新版に追従 | Jenkins がミラー → 追従 PR が自動作成 → レビューしてマージ → 各 Mac で再実行 |
 | S-7 | MCP サーバを増やす | `mcp_servers` に追加 → `ansible-playbook site.yml --tags mcp` |
-| S-9 | Thunderbird の設定を新しい Mac に移す | `make export-thunderbird`（起動中でも可）→ dotfiles にコミット → 新しい Mac で `make thunderbird` → Thunderbird を起動して OAuth を再認証 |
 | S-8 | 文書を更新して Wiki にも反映 | `docs/` を編集 → PR → マージ → ワークフローが Wiki を自動で更新 |
+| S-9 | Thunderbird の設定を新しい Mac に移す | `make export-thunderbird`（起動中でも可）→ dotfiles にコミット → 新しい Mac で `make thunderbird` → Thunderbird を起動して OAuth を再認証 |
 
 ## 4. 機能要件
 

@@ -25,12 +25,14 @@ PREFS = "\n".join(
         'user_pref("mail.server.server1.directory-rel", "[ProfD]ImapMail/imap.example.com");',
         'user_pref("mail.server.server1.directory", "/Users/example/Library/x/ImapMail");',
         'user_pref("mail.identity.id1.sig_file", "/Users/example/Documents/sig.txt");',
+        'user_pref("mail.identity.id2.sig_file", "/opt/data/shared/sig.txt");',
         'user_pref("ldap_2.servers.AddressBook.carddav.token", "sync-token-value");',
         'user_pref("ldap_2.servers.AddressBook.carddav.url", "https://dav.example.com/");',
         'user_pref("calendar.registry.abc.uri", "https://cal.example.com/");',
         'user_pref("calendar.registry.abc.lastsync", 12345);',
         'user_pref("app.update.lastUpdateTime.x", 1);',
         'user_pref("datareporting.policy.dataSubmissionPolicyAcceptedVersion", 2);',
+        'user_pref("nimbus.profileId", "id-value");',
         'user_pref("mail.pane_config.dynamic", 2);',
         'user_pref("some.service.password", "hunter2");',
     ]
@@ -60,10 +62,12 @@ class BuildUserJs(unittest.TestCase):
         for dropped in (
             "mail.server.server1.directory",
             "mail.identity.id1.sig_file",
+            "mail.identity.id2.sig_file",
             "ldap_2.servers.AddressBook.carddav.token",
             "calendar.registry.abc.lastsync",
             "app.update.lastUpdateTime.x",
             "datareporting.policy.dataSubmissionPolicyAcceptedVersion",
+            "nimbus.profileId",
             "some.service.password",
         ):
             self.assertNotIn('user_pref("%s"' % dropped, content)
@@ -85,7 +89,8 @@ class Workspace(unittest.TestCase):
         self.root = self.tmp / "Thunderbird"
         self.src = self.tmp / "settings"
         self.src.mkdir()
-        (self.src / "user.js").write_text(thunderbird.MARKER + '\nuser_pref("a.b", 1);\n')
+        self.settings = thunderbird.MARKER + '\nuser_pref("a.b", 1);\n'
+        (self.src / "user.js").write_text(self.settings)
         stopped = mock.patch.object(thunderbird, "is_running", return_value=False)
         stopped.start()
         self.addCleanup(stopped.stop)
@@ -93,67 +98,70 @@ class Workspace(unittest.TestCase):
     def profile(self):
         return thunderbird.find_default_profile(self.root)
 
+    def apply(self, *extra, root=None):
+        root = root or self.root
+        return run("--profile-root", str(root), "apply", "--src", str(self.src), *extra)
+
+    def start(self, profile=None):
+        """Pretend that Thunderbird has been started on the profile."""
+        (profile or self.profile()).joinpath("times.json").write_text("{}")
+
 
 class Apply(Workspace):
-    def test_creates_profile_when_missing_and_is_idempotent(self):
-        code, out = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
+    def test_seed_writes_prefs_js_of_a_new_profile_and_is_idempotent(self):
+        code, out = self.apply()
         self.assertEqual(code, 0)
         self.assertIn("changed=true", out)
-        self.assertEqual(
-            (self.profile() / "user.js").read_text(), (self.src / "user.js").read_text()
-        )
+        self.assertEqual((self.profile() / "prefs.js").read_text(), self.settings)
+        self.assertFalse((self.profile() / "user.js").exists())
         self.assertTrue(self.profile().name.endswith(".default-release"))
-        _, again = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
-        self.assertIn("changed=false", again)
+        self.assertIn("changed=false", self.apply()[1])
 
     def test_check_mode_writes_nothing(self):
-        code, out = run(
-            "--profile-root", str(self.root), "apply", "--src", str(self.src), "--check"
-        )
+        _, out = self.apply("--check")
         self.assertIn("changed=true", out)
         self.assertFalse(self.root.exists())
 
-    def test_backs_up_a_hand_written_user_js(self):
-        run("--profile-root", str(self.root), "apply", "--src", str(self.src))
-        (self.profile() / "user.js").write_text('user_pref("mine", true);\n')
-        _, out = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
+    def test_backs_up_a_hand_written_prefs_js_before_the_first_start(self):
+        self.apply()
+        (self.profile() / "prefs.js").write_text('user_pref("mine", true);\n')
+        _, out = self.apply()
         self.assertIn("backed up", out)
-        self.assertEqual(len(list(self.profile().glob("user.js.bak-*"))), 1)
+        self.assertEqual(len(list(self.profile().glob("prefs.js.bak-*"))), 1)
 
     def test_works_while_thunderbird_is_running(self):
         with mock.patch.object(thunderbird, "is_running", return_value=True):
-            _, out = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
+            _, out = self.apply()
         self.assertIn("changed=true", out)
         self.assertIn("apply at the next start", out)
 
-    def test_seed_leaves_a_started_profile_alone_and_drops_the_managed_user_js(self):
-        run("--profile-root", str(self.root), "apply", "--src", str(self.src))
+    def test_seed_never_touches_a_started_profile(self):
+        self.apply()
+        self.start()
         (self.profile() / "prefs.js").write_text('user_pref("a.b", 1);\n')
         (self.src / "user.js").write_text(thunderbird.MARKER + '\nuser_pref("a.b", 2);\n')
-        _, out = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
-        self.assertIn("changed=true", out)
-        self.assertFalse((self.profile() / "user.js").exists())
-        self.assertEqual((self.profile() / "prefs.js").read_text(), 'user_pref("a.b", 1);\n')
-        _, again = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
-        self.assertIn("changed=false", again)
-
-    def test_seed_keeps_a_hand_written_user_js_on_a_started_profile(self):
-        run("--profile-root", str(self.root), "apply", "--src", str(self.src))
-        (self.profile() / "prefs.js").write_text("")
-        (self.profile() / "user.js").write_text('user_pref("mine", true);\n')
-        _, out = run("--profile-root", str(self.root), "apply", "--src", str(self.src))
+        _, out = self.apply()
         self.assertIn("changed=false", out)
+        self.assertEqual((self.profile() / "prefs.js").read_text(), 'user_pref("a.b", 1);\n')
+
+    def test_seed_removes_only_a_managed_user_js_left_by_enforce(self):
+        self.apply()
+        self.start()
+        (self.profile() / "user.js").write_text(self.settings)
+        self.assertIn("changed=true", self.apply()[1])
+        self.assertFalse((self.profile() / "user.js").exists())
+        (self.profile() / "user.js").write_text('user_pref("mine", true);\n')
+        self.assertIn("changed=false", self.apply()[1])
         self.assertTrue((self.profile() / "user.js").exists())
 
-    def test_enforce_rewrites_user_js_on_a_started_profile(self):
-        run("--profile-root", str(self.root), "apply", "--src", str(self.src))
-        (self.profile() / "prefs.js").write_text("")
+    def test_enforce_writes_user_js_even_on_a_started_profile(self):
+        self.apply()
+        self.start()
         (self.src / "user.js").write_text(thunderbird.MARKER + '\nuser_pref("a.b", 2);\n')
-        _, out = run(
-            "--profile-root", str(self.root), "apply", "--src", str(self.src), "--mode", "enforce"
-        )
+        _, out = self.apply("--mode", "enforce")
         self.assertIn("changed=true", out)
         self.assertIn('"a.b", 2', (self.profile() / "user.js").read_text())
+        self.assertIn("changed=false", self.apply("--mode", "enforce")[1])
 
     def test_uses_the_install_default_profile(self):
         other = self.root / "Profiles" / "zzz.other"
@@ -166,6 +174,29 @@ class Apply(Workspace):
         )
         self.assertEqual(self.profile(), chosen)
 
+    def test_refuses_to_replace_profiles_ini_when_no_default_is_known(self):
+        ini = self.root / "profiles.ini"
+        for name in ("one", "two"):
+            (self.root / "Profiles" / name).mkdir(parents=True)
+        ini.write_text(
+            "[Profile0]\nName=one\nIsRelative=1\nPath=Profiles/one\n\n"
+            "[Profile1]\nName=two\nIsRelative=1\nPath=Profiles/two\n"
+        )
+        before = ini.read_text()
+        code, out = self.apply()
+        self.assertEqual(code, thunderbird.EXIT_USAGE)
+        self.assertIn("--profile", out)
+        self.assertEqual(ini.read_text(), before)
+        code, _ = self.apply("--profile", "two")
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / "Profiles" / "two" / "prefs.js").exists())
+        self.assertFalse((self.root / "Profiles" / "one" / "prefs.js").exists())
+
+    def test_unknown_profile_is_an_error(self):
+        code, out = self.apply("--profile", "missing")
+        self.assertEqual(code, thunderbird.EXIT_USAGE)
+        self.assertIn("not found", out)
+
 
 class Export(Workspace):
     def make_profile(self):
@@ -174,74 +205,119 @@ class Export(Workspace):
         (profile / "Mail" / "Local Folders" / "Inbox").write_text("From: a\n\nbody\n")
         (profile / "Mail" / "Local Folders" / "Inbox.msf").write_text("index")
         (profile / "prefs.js").write_text(PREFS)
+        (profile / "times.json").write_text("{}")
         self.root.joinpath("profiles.ini").write_text(
             "[Profile0]\nName=x\nIsRelative=1\nPath=Profiles/abc.default-release\nDefault=1\n"
         )
         return profile
 
+    def export(self, out, *extra):
+        return run("--profile-root", str(self.root), "export", "--out", str(out), *extra)
+
+    def restore(self, root, archive, *extra):
+        return run("--profile-root", str(root), "restore-local", "--src", str(archive), *extra)
+
     def test_export_writes_user_js_without_secrets(self):
         self.make_profile()
         out = self.tmp / "out"
-        code, text = run("--profile-root", str(self.root), "export", "--out", str(out))
+        code, text = self.export(out)
         self.assertEqual(code, 0)
         content = (out / "user.js").read_text()
         self.assertIn("imap.example.com", content)
         self.assertNotIn("hunter2", content + text)
         self.assertEqual(oct((out / "user.js").stat().st_mode & 0o777), "0o600")
+        self.assertIn("2 identities use a signature file", text)
 
     def test_export_fails_without_a_profile(self):
-        code, _ = run("--profile-root", str(self.root), "export", "--out", str(self.tmp / "o"))
+        code, _ = self.export(self.tmp / "o")
         self.assertEqual(code, thunderbird.EXIT_USAGE)
 
     @unittest.skipUnless(shutil.which("openssl"), "openssl is required")
     def test_local_data_round_trip(self):
         source = self.make_profile()
         out = self.tmp / "out"
+        archive = out / thunderbird.LOCAL_DATA_FILE
         with mock.patch.dict(os.environ, {thunderbird.PASSWORD_ENV: "pw-for-test"}):
-            code, _ = run(
-                "--profile-root", str(self.root), "export", "--out", str(out), "--local-data"
-            )
+            code, _ = self.export(out, "--local-data")
             self.assertEqual(code, 0)
-            archive = out / thunderbird.LOCAL_DATA_FILE
             self.assertNotIn(b"body", archive.read_bytes())
+            self.assertFalse(list(out.glob("*.tmp")))
             fresh_root = self.tmp / "fresh"
-            run("--profile-root", str(fresh_root), "apply", "--src", str(out))
+            self.apply(root=fresh_root)
             fresh = thunderbird.find_default_profile(fresh_root)
-            code, text = run(
-                "--profile-root", str(fresh_root), "restore-local", "--src", str(archive)
-            )
+            code, text = self.restore(fresh_root, archive)
+            again = self.restore(fresh_root, archive)
         self.assertEqual(code, 0, text)
         self.assertIn("changed=true", text)
         self.assertEqual((fresh / "Mail/Local Folders/Inbox").read_text(), "From: a\n\nbody\n")
         self.assertFalse((fresh / "Mail/Local Folders/Inbox.msf").exists())
+        self.assertEqual((fresh / "prefs.js").read_text(), self.settings)
         self.assertTrue((fresh / thunderbird.RESTORED_MARKER).exists())
+        self.assertIn("changed=false", again[1])
         self.assertTrue((source / "Mail").exists())
 
     @unittest.skipUnless(shutil.which("openssl"), "openssl is required")
-    def test_restore_refuses_in_use_profile_wrong_password_and_running(self):
+    def test_a_failed_encryption_keeps_the_previous_archive(self):
         self.make_profile()
         out = self.tmp / "out"
+        out.mkdir()
+        archive = out / thunderbird.LOCAL_DATA_FILE
+        archive.write_bytes(b"previous good archive")
+        with mock.patch.dict(os.environ, {thunderbird.PASSWORD_ENV: "pw"}):
+            with mock.patch.object(thunderbird, "run_openssl", side_effect=RuntimeError("boom")):
+                code, _ = self.export(out, "--local-data")
+        self.assertEqual(code, thunderbird.EXIT_SKIPPED)
+        self.assertEqual(archive.read_bytes(), b"previous good archive")
+        self.assertFalse(list(out.glob("*.tmp")))
+
+    @unittest.skipUnless(shutil.which("openssl"), "openssl is required")
+    def test_restore_refusals(self):
+        self.make_profile()
+        out = self.tmp / "out"
+        archive = out / thunderbird.LOCAL_DATA_FILE
         with mock.patch.dict(os.environ, {thunderbird.PASSWORD_ENV: "right"}):
-            run("--profile-root", str(self.root), "export", "--out", str(out), "--local-data")
-        archive = str(out / thunderbird.LOCAL_DATA_FILE)
-        # The exported profile already has a prefs.js, so it counts as started before.
-        code, text = run("--profile-root", str(self.root), "restore-local", "--src", archive)
+            self.export(out, "--local-data")
+        code, text = self.restore(self.root, archive)
         self.assertEqual(code, thunderbird.EXIT_SKIPPED)
         self.assertIn("started before", text)
         fresh_root = self.tmp / "fresh"
-        run("--profile-root", str(fresh_root), "apply", "--src", str(out))
+        self.apply(root=fresh_root)
         with mock.patch.object(thunderbird, "is_running", return_value=True):
-            code, text = run("--profile-root", str(fresh_root), "restore-local", "--src", archive)
+            code, _ = self.restore(fresh_root, archive)
         self.assertEqual(code, thunderbird.EXIT_RUNNING)
         with mock.patch.dict(os.environ, {thunderbird.PASSWORD_ENV: "wrong"}):
-            code, text = run("--profile-root", str(fresh_root), "restore-local", "--src", archive)
-        self.assertEqual(code, thunderbird.EXIT_SKIPPED)
+            code, text = self.restore(fresh_root, archive)
+        self.assertEqual(code, thunderbird.EXIT_FAILED)
         self.assertIn("error", text)
-        with mock.patch.dict(os.environ, {}, clear=False):
+        fresh = thunderbird.find_default_profile(fresh_root)
+        self.assertFalse((fresh / thunderbird.RESTORED_MARKER).exists())
+        with mock.patch.dict(os.environ, {}):
             os.environ.pop(thunderbird.PASSWORD_ENV, None)
-            code, text = run("--profile-root", str(fresh_root), "restore-local", "--src", archive)
+            code, text = self.restore(fresh_root, archive)
         self.assertEqual(code, thunderbird.EXIT_SKIPPED)
         self.assertIn("is not set", text)
+
+    @unittest.skipUnless(shutil.which("openssl"), "openssl is required")
+    def test_restore_checks_again_after_thunderbird_quits(self):
+        self.make_profile()
+        out = self.tmp / "out"
+        archive = out / thunderbird.LOCAL_DATA_FILE
+        with mock.patch.dict(os.environ, {thunderbird.PASSWORD_ENV: "pw"}):
+            self.export(out, "--local-data")
+            fresh_root = self.tmp / "fresh"
+            self.apply(root=fresh_root)
+            fresh = thunderbird.find_default_profile(fresh_root)
+
+            def quit_and_write(*_):
+                (fresh / "times.json").write_text("{}")
+                return True
+
+            with mock.patch.object(thunderbird, "is_running", return_value=True):
+                with mock.patch.object(thunderbird, "quit_thunderbird", side_effect=quit_and_write):
+                    code, text = self.restore(fresh_root, archive, "--quit-running")
+        self.assertEqual(code, thunderbird.EXIT_SKIPPED)
+        self.assertIn("started before", text)
+        self.assertFalse((fresh / "Mail").exists())
 
 
 if __name__ == "__main__":
