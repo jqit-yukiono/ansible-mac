@@ -447,3 +447,27 @@ changes:
     components:
       - CMP-018
     resolved_issues: []
+  - id: CHG-043
+    date: '2026-11-30'
+    type: docs
+    summary: 確認できた ISS-002 と ISS-037 を解消にする
+    commit: 964e3b8
+    pr: 27
+    components:
+      - CMP-018
+    resolved_issues:
+      - ISS-002
+      - ISS-037
+  - id: CHG-044
+    date: '2026-12-03'
+    type: feat
+    summary: Thunderbird の設定を書き出して、新しい Mac に配れるようにする
+    commit: 9e38a07
+    pr: 28
+    components:
+      - CMP-001
+      - CMP-002
+      - CMP-014
+      - CMP-018
+      - CMP-019
+    resolved_issues: []
