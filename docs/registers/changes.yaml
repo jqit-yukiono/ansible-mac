@@ -455,7 +455,9 @@ changes:
     pr: 27
     components:
       - CMP-018
-    resolved_issues: []
+    resolved_issues:
+      - ISS-002
+      - ISS-037
   - id: CHG-044
     date: '2026-12-03'
     type: feat
