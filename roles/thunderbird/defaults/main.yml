@@ -13,6 +13,7 @@ thunderbird_settings_mode: seed
 
 # ローカルだけにあるデータ（ローカルフォルダー、POP3、ローカルの連絡先とカレンダー）の暗号化アーカイブ。
 # 復号のパスワードは ~/.secrets.env の THUNDERBIRD_BACKUP_PASSWORD から読む。
+# 既定の置き場所は group_vars/all.yml で NAS に上書きしている。
 thunderbird_restore_local_data: true
 thunderbird_local_data_archive: "{{ thunderbird_settings_dir }}/local-data.tar.gz.enc"
 
