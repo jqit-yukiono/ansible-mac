@@ -39,6 +39,14 @@
     - thunderbird_enabled
     - thunderbird_restore_local_data
 
+- name: Warn when the Thunderbird local data archive is missing
+  ansible.builtin.debug:
+    msg: "{{ thunderbird_local_data_archive }} が無いため、ローカルデータの復元を飛ばします（NAS の共有をマウントしてください）"
+  when:
+    - thunderbird_enabled
+    - thunderbird_restore_local_data
+    - not thunderbird_archive.stat.exists
+
 # パスワードだけを取り出して渡す。~/.secrets.env の他の値は、スクリプトに渡さない。
 # $HOME と $@ を Ansible に展開させない（expand_argument_vars: false）。
 - name: Restore Thunderbird local data

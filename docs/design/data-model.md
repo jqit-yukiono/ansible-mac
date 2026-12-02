@@ -61,7 +61,7 @@ erDiagram
 | Git のユーザー設定 | `group_vars/all.yml` と dotfiles の `.gitconfig` の二重（ISS-017） | `~/.gitconfig` | `git` role、dotfiles |
 | dotfiles | `jqit-yukiono/dotfiles` | `~/dotfiles` | 人、`import-app-settings.sh` |
 | Thunderbird の設定 | 今の Mac の `prefs.js`（書き出し時点） | dotfiles の `apps/thunderbird/user.js`（非公開）、各 Mac のプロファイル | `thunderbird.py`、人（dotfiles へのコミット） |
-| Thunderbird のローカルだけのデータ | 今の Mac のプロファイル | 暗号化アーカイブ（置き場所は未決定）、各 Mac のプロファイル | `thunderbird.py` |
+| Thunderbird のローカルだけのデータ | 今の Mac のプロファイル | NAS の暗号化アーカイブ（`/Volumes/Share/local-data.tar.gz.enc`）、各 Mac のプロファイル | `thunderbird.py` |
 | MCP サーバの定義 | `roles/mcp/defaults/main.yml` | `~/.claude.json`（登録後は更新されない。ISS-010） | `mcp` role |
 | 秘密情報 | Vault | `~/.secrets.env`、`~/.claude.json` は参照のみ | dotfiles の復元 |
 | 要件、構成要素、課題 | `docs/registers/*.yaml` | Wiki | 人（PR） |

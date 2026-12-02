@@ -155,3 +155,8 @@ filezilla_filename: "FileZilla_{{ filezilla_version }}_macos-arm64.app.tar.bz2"
 filezilla_url: >-
   https://nexus.sk4869.info/repository/raw-tools/filezilla/{{ filezilla_version }}/{{ filezilla_filename }}
 filezilla_download_dest: "{{ ansible_env.HOME }}/Downloads/{{ filezilla_filename }}"
+
+# Thunderbird（共通）
+# ローカルだけのデータの暗号化アーカイブは NAS（SMB の共有 Share）に置く。
+# 共有がマウントされていない Mac では、復元を飛ばして理由を表示する。
+thunderbird_local_data_archive: "/Volumes/Share/local-data.tar.gz.enc"

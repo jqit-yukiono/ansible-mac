@@ -276,7 +276,7 @@ VIP の値は `roles/macos/defaults/main.yml` を参照してください。
 | 項目 | 内容 |
 | --- | --- |
 | 配るもの | `user.js`（アカウント、ID、SMTP、カレンダー、連絡先、画面の設定）。値は dotfiles（非公開）にあり、このリポジトリにはない |
-| ローカルだけのデータ | `Mail/`、`abook.sqlite`、`calendar-data/local.sqlite`、`msgFilterRules.dat`（暗号化したアーカイブ） |
+| ローカルだけのデータ | `Mail/`、`abook.sqlite`、`calendar-data/local.sqlite`、`msgFilterRules.dat`（暗号化したアーカイブ。NAS の `Share` に置く） |
 | 含めないもの | `ImapMail/`（IMAP から再取得）、パスワード・OAuth のトークン（`logins.json`、`key4.db`）、実行時の状態 |
 | 変数 | `roles/thunderbird/defaults/main.yml` |
 

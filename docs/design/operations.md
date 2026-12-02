@@ -180,7 +180,7 @@ uv run scripts/sync_wiki.py /tmp/ansible-mac-wiki --check          # 差分の�
    - 書き出し先は `~/dotfiles/apps/thunderbird`（`THUNDERBIRD_EXPORT_DIR` で変更）。`user.js` と、`--local-data` のときは暗号化したアーカイブができます
    - パスワードは、コマンドラインに直接書かず、`~/.secrets.env` に `THUNDERBIRD_BACKUP_PASSWORD` として Vault へ登録しておきます（シェルの履歴に残さないため）
    - 出力は、除外した項目の数だけを表示します（値は表示しません）
-2. **dotfiles にコミットする。** `user.js` にはメールアドレス、サーバー名、カレンダーの URL が入ります。**非公開のリポジトリ**に置いてください。アーカイブは暗号化されていますが、履歴が増えるので置き場所を決めてください
+2. **dotfiles にコミットする。** `user.js` にはメールアドレス、サーバー名、カレンダーの URL が入ります。**非公開のリポジトリ**に置いてください。アーカイブは、履歴が増えるため dotfiles に置かず、NAS（SMB の共有 `Share`、`/Volumes/Share/local-data.tar.gz.enc`）に置きます。`make thunderbird` の前に、共有をマウントしてください（マウントされていないと、ローカルデータの復元だけを飛ばして理由を表示します）
 3. **配る（新しい Mac）。** `make dotfiles` で dotfiles を取得し、`make thunderbird` を実行します。Thunderbird は、まだ起動しないでください
 4. **起動して OAuth を再認証する。** OAuth のアカウントは、再認証が要ります。メール本体は IMAP から再取得されます（件数が多いと時間がかかります）
 
