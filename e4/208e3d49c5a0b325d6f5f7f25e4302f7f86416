@@ -1,0 +1,65 @@
+roles/thunderbird/defaults/main.yml
+  s_2d92bd0de0c146::t_29c8febd710d90 1-17
+site.yml
+  s_2d92bd0de0c146::t_26e47e24dd3a89 38-39
+scripts/test_thunderbird.py
+  s_2d92bd0de0c146::t_e1ca89c1de3ff2 72,102-104,110-112
+  s_2d92bd0de0c146::t_8f2e6aca5fe57c 129-157
+  s_2d92bd0de0c146::t_c745c82567c61b 1-71,73-101,105-109,113-128,158-248
+docs/design/operations.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 91,169-193
+  s_2d92bd0de0c146::t_1584ea1b11094a 194
+docs/registers/requirements.yaml
+  s_2d92bd0de0c146::t_1f78de43370c0e 76-78,84
+Makefile
+  s_2d92bd0de0c146::t_d265efc79bf724 1,5-9,43-44,128-132
+  s_2d92bd0de0c146::t_fbe72fc36d9297 133
+docs/design/data-model.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 63-64
+docs/design/basic-design.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 74,78,106,183,339,412
+docs/design/requirements.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 42,71
+docs/design/detailed-design.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 41-42,178,361-379,422-439
+  s_2d92bd0de0c146::t_9417b01632d95f 465
+  s_2d92bd0de0c146::t_8633bdf2ff53a8 440
+docs/design/catalog.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 274-282
+docs/design/qa.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 45
+docs/design/design-decisions.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 35,196-205
+.github/workflows/ci.yml
+  s_2d92bd0de0c146::t_9417b01632d95f 70-72
+scripts/thunderbird.py
+  s_2d92bd0de0c146::t_e1ca89c1de3ff2 295-297,307-310
+  s_2d92bd0de0c146::t_9b5da2bdc22721 55,166-168,284-286
+  s_2d92bd0de0c146::t_ed66cf5c5e4589 1-4,6-10,18-54,56-73,77-165,169-283,287-294,298-306,311-333,342-416,418-431
+  s_2d92bd0de0c146::t_627a5d9a9c1116 5,11-17,74-76,334-341,417
+README.md
+  s_2d92bd0de0c146::t_1f78de43370c0e 68,138-139,143,161
+roles/thunderbird/tasks/main.yml
+  s_2d92bd0de0c146::t_424a26714b129e 1-72
+docs/registers/components.yaml
+  s_2d92bd0de0c146::t_1f78de43370c0e 82-87
+docs/design/testing.md
+  s_2d92bd0de0c146::t_c5edf5ccd547f1 405-408
+  s_2d92bd0de0c146::t_1f78de43370c0e 40,96-97,322-345,354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e4208e3d49c5a0b325d6f5f7f25e4302f7f86416",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
