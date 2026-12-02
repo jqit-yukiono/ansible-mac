@@ -39,6 +39,7 @@
 | 開発環境 | Git のグローバル設定、dotfiles の取得と展開、npm グローバルパッケージと uv ツール |
 | AI ツール | AI アシスタントの GUI / CLI、Claude Code の MCP サーバ登録 |
 | 設定の取り込み | 現環境のアプリ設定を dotfiles へ取り込む（秘密情報は除く） |
+| Thunderbird | アカウント・カレンダー・連絡先・画面の設定（`user.js`）と、ローカルだけのデータ（暗号化）を書き出し、新しい Mac に配る |
 | 品質・運用 | 静的検査（CI）、Pleiades / FileZilla の版数追従 PR の自動作成、`docs/` の GitHub Wiki への一方向ミラー |
 
 ### 2.2 対象外
@@ -67,6 +68,7 @@
 | S-5 | 現環境のアプリ設定を保存 | `make dotfiles` → `make import-settings` → 差分を確認して dotfiles にコミット |
 | S-6 | Pleiades / FileZilla の新版に追従 | Jenkins がミラー → 追従 PR が自動作成 → レビューしてマージ → 各 Mac で再実行 |
 | S-7 | MCP サーバを増やす | `mcp_servers` に追加 → `ansible-playbook site.yml --tags mcp` |
+| S-9 | Thunderbird の設定を新しい Mac に移す | `make export-thunderbird`（起動中でも可）→ dotfiles にコミット → 新しい Mac で `make thunderbird` → Thunderbird を起動して OAuth を再認証 |
 | S-8 | 文書を更新して Wiki にも反映 | `docs/` を編集 → PR → マージ → ワークフローが Wiki を自動で更新 |
 
 ## 4. 機能要件

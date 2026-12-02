@@ -71,11 +71,11 @@ SSH は使いません。
 | Ansible 設定 | `ansible.cfg` | インベントリと `roles_path`、出力形式（`default` + `result_format = yaml`）、`become` の既定は無効 |
 | インベントリ | `inventory/localhost` | `localhost` を `ansible_connection=local`、インタプリタ `/usr/bin/python3` で定義 |
 | Playbook | `site.yml` | role の実行順序とタグ、sudo パスワードの入力（`vars_prompt`） |
-| role | `roles/*` | 機能単位の処理（9 個）。既定値は `roles/*/defaults/main.yml` |
+| role | `roles/*` | 機能単位の処理（10 個）。既定値は `roles/*/defaults/main.yml` |
 | 共通変数 | `group_vars/all.yml` | 共通セット、Git・dotfiles の設定、Pleiades / FileZilla の取得元 |
 | プロファイル | `vars/dev.yml`, `vars/personal.yml` | 共通セットへの差分。`-e @vars/<profile>.yml` で読み込む |
 | 依存 collection | `requirements.yml` | `community.general`（Homebrew、`osx_defaults`、`git_config` など） |
-| スクリプト | `scripts/*` | アプリ設定の取り込み（`import-app-settings.sh`）、Wiki の生成（`sync_wiki.py`）、文書の検査と変更履歴の生成（`check_docs.py`、`update_changes.py`） |
+| スクリプト | `scripts/*` | アプリ設定の取り込み（`import-app-settings.sh`）、Thunderbird の設定の書き出しと配布（`thunderbird.py`）、Wiki の生成（`sync_wiki.py`）、文書の検査と変更履歴の生成（`check_docs.py`、`update_changes.py`） |
 | CI | `.github/workflows/*`, `.yamllint`, `.ansible-lint` | 静的検査、版数追従 PR の自動作成、`docs/` の Wiki ミラー |
 
 ### 2.3 ディレクトリ構成
@@ -103,6 +103,7 @@ ansible-mac/
 │   └── mcp/                  # Claude Code の MCP サーバ登録
 ├── scripts/
 │   ├── import-app-settings.sh   # アプリ設定を dotfiles へ取り込む
+│   ├── thunderbird.py           # Thunderbird の設定の書き出しと配布
 │   ├── check_docs.py            # 台帳と文書の検査
 │   ├── sync_wiki.py             # docs/ から Wiki を生成する
 │   └── update_changes.py        # 変更の台帳を生成する
@@ -179,6 +180,7 @@ sequenceDiagram
 | 7 | `git` | `git` | Git グローバル設定 | `git` formula（1）の後 |
 | 8 | `dotfiles` | `dotfiles` | dotfiles の取得と展開 | `git`（取得）と `vault`（`personal` の秘密情報復元）の後 |
 | 9 | `mcp` | `mcp` | MCP サーバの登録 | `claude` コマンド（1 の cask）と `~/.secrets.env`（8）の後 |
+| 10 | `thunderbird` | `thunderbird` | Thunderbird の設定を配る | `dotfiles`（8）が置いた `user.js` と、`~/.secrets.env` のパスワード（復元だけ）が要る |
 
 `xcode` role だけはタグを 2 つ持つため、`--tags homebrew` を指定すると `xcode` role も実行されます。
 
@@ -334,6 +336,7 @@ sequenceDiagram
 | SSH / AWS の認証情報 | Vault | dotfiles の `install.sh --restore-secrets` で復元する |
 | 更新ワークフローのトークン | GitHub Actions Secrets（`RELEASE_PAT`） | リポジトリには書かない |
 | Jenkins から dispatch を送るトークン | Jenkins の Credentials | リポジトリには書かない |
+| Thunderbird の設定 | `scripts/thunderbird.py` の除外と暗号化 | パスワード・トークンらしい名前の項目、実行時の状態、絶対パスを書き出さない。ローカルだけのデータは AES-256 で暗号化し、パスワードは `~/.secrets.env` の `THUNDERBIRD_BACKUP_PASSWORD` から読む |
 | アプリ設定の取り込み | `scripts/import-app-settings.sh` の除外 | パスワード DB・証明書 DB・メール本体・VS Code の `globalStorage` などは取り込まない |
 
 ### 5.4 公開リポジトリとしての扱い
@@ -406,6 +409,7 @@ dotfiles の `.zprofile` は、展開後の新しいシェルで同じ設定を�
 | 7 | Python の静的検査と書式 | `pre-commit run --all-files`（`ruff`） | `.pre-commit-config.yaml`、`pyproject.toml` |
 | 8 | 台帳と文書 | `python scripts/check_docs.py` | ID、参照、必須項目、パス、リンク、見出し表 |
 | 9 | Mermaid の描画 | `mmdc`（`@mermaid-js/mermaid-cli`、版は固定） | `README.md` と `docs/` の図 |
+| 10 | スクリプトのテスト | `python -m unittest discover -s scripts -p 'test_*.py'` | `scripts/test_*.py`（標準ライブラリだけ） |
 
 macOS のランナーは使わないため、実機での適用（`defaults`、Homebrew、MAS）は CI では検証されません
 （[testing.md](testing.md) を参照）。

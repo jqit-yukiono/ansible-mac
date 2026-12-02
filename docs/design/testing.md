@@ -37,6 +37,7 @@ CI と同じ検査をローカルで再現できます。
 | TC-29 | 台帳と文書の検査 | `uv run scripts/check_docs.py` | `ok` と件数 | 通る |
 | TC-30 | Python の静的検査と書式 | `pre-commit run --all-files` | 違反なし | 通る |
 | TC-31 | Mermaid の描画 | `ci.yml` の `Render Mermaid diagrams` | すべて描画できる | 通る |
+| TC-32 | スクリプトのテスト | `python -m unittest discover -s scripts -p 'test_*.py'` | すべて成功 | 通る |
 
 Jenkins の PR 自動レビュー（`ansible-mac-pr-review`）は、上の検査に加えて `yamllint --strict`、`actionlint`、gitleaks、opengrep を必須として実行します（詳細は README の「PR の自動レビュー」）。
 
@@ -92,6 +93,8 @@ ansible localhost -m ansible.builtin.debug -a 'msg={{ homebrew_casks | length }}
 | TC-24 | 版数の自動追従 | REQ-022 |
 | TC-25 | 秘密情報の非残存 | REQ-025 |
 | TC-26 | Wiki ミラー | REQ-023 |
+| TC-33 | Thunderbird の設定の書き出しと配布 | REQ-034 |
+| TC-34 | Thunderbird のローカルデータの復元 | REQ-034 |
 
 ### TC-06 前提ツールの導入
 
@@ -316,6 +319,30 @@ uv run scripts/sync_wiki.py /tmp/wiki-check --check
 - `docs/` を変更せずに再実行しても、Wiki に新しい commit が増えない（ログに `Wiki に差分なし` と出る）
 - 手で作った Wiki ページ（マーカーなし）が残り、`docs/` から消した文書のページは Wiki からも消える
 
+### TC-33 Thunderbird の設定の書き出しと配布
+
+今の Mac で書き出し、別のディレクトリで配ります（実際のプロファイルには書きません）。
+
+```bash
+make export-thunderbird THUNDERBIRD_EXPORT_DIR=/tmp/tb-check
+grep -c '^user_pref' /tmp/tb-check/user.js
+grep -ciE 'pass|token|secret|/Users/' /tmp/tb-check/user.js     # 0
+ansible-playbook site.yml --tags thunderbird -e thunderbird_settings_dir=/tmp/tb-check \
+  -e thunderbird_profile_root=/tmp/tb-root -e ansible_become_password=
+```
+
+期待: 件数が表示され、秘密らしい項目と絶対パスが 0 件。配布は 1 回目が changed、2 回目が ok、`--check` では何も書かれない。
+Thunderbird の起動中でも書き出しと配布が完了し、起動中の実プロファイルの `prefs.js` は変わらない。
+
+### TC-34 Thunderbird のローカルデータの復元
+
+```bash
+THUNDERBIRD_BACKUP_PASSWORD='...' make export-thunderbird THUNDERBIRD_EXPORT_DIR=/tmp/tb-check THUNDERBIRD_EXPORT_FLAGS=--local-data
+```
+
+別の `thunderbird_profile_root` に配って復元し、ローカルフォルダーのメールが戻ることを確認する。期待: 起動したことがあるプロファイルには復元しない（`skipped`）。パスワードが違うと復号に失敗し、何も書かない。起動中は止まる。
+自動テスト（TC-32）は、合成したデータでこの動作を確認する。実際の新しい Mac での確認は 6 章を参照。
+
 ## 5. 変更の種類ごとの確認
 
 | 変更 | 最低限の確認 |
@@ -324,6 +351,7 @@ uv run scripts/sync_wiki.py /tmp/wiki-check --check
 | role のタスク変更 | TC-01、TC-03、TC-04、該当 role の TC、TC-21 |
 | プロファイルの変更 | TC-04（両プロファイル）、TC-20 |
 | MCP サーバの追加・変更 | TC-03（行長）、TC-14、TC-25 |
+| `scripts/thunderbird.py` または `thunderbird` role の変更 | TC-32、TC-33、TC-34 |
 | `Makefile` の変更 | TC-22、`make -n <target>` |
 | ワークフローの変更 | TC-01、TC-03、TC-24（版数追従）、TC-26（Wiki ミラー） |
 | `docs/` の追加・改名・リンクの変更 | TC-26（PR の `Validate Wiki pages`） |
@@ -374,5 +402,9 @@ uv run scripts/sync_wiki.py /tmp/wiki-check --check
 | 2026-11-30: `ansible-mac-pr-review` #20 のログ | opengrep の FAIL は、検査用スクリプト自身への指摘だった（ISS-037） |
 | 2026-11-30: PR #24 を手動でマージした後 | `main` の CI と `Sync docs to Wiki` が成功し、Wiki は `docs/` と差分なし（`--check`） |
 | 2026-11-30: PR #26 の自動レビューと自動マージ | opengrep は PASS（ISS-037 を解消）。マージ後の `main` の CI と Wiki 同期が成功し、Wiki は `docs/` と差分なし（ISS-002 を解消） |
+| 2026-12-03: `thunderbird.py` の自動テスト（macOS 標準の Python 3.9 と新しい Python） | 14 件が成功（書き出しの除外、配布の冪等性、`seed` と `enforce`、起動中の動作、暗号化と復元、誤ったパスワード） |
+| 2026-12-03: 検証に使った Mac の実プロファイルを、別のディレクトリへ書き出し | 368 項目を書き出し、パスワード・トークンらしい項目と絶対パスは 0 件。実プロファイルは変更されていない（`find -newer` で確認） |
+| 2026-12-03: `thunderbird` role を、合成したプロファイルと偽の `HOME` で実行 | 1 回目は changed 2、2 回目は changed 0、`--check` は何も書かない。ローカルフォルダーのメールが復元された |
+| 2026-12-03: 確認していないこと | 新しい Mac での実際の配布と Thunderbird の起動（アカウントが認識されるか、OAuth の再認証）、起動中の `Mail/` の書き出しの整合、`-CreateProfile` を使わない新規プロファイルの作成が Thunderbird に受け入れられること |
 
 新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、2026-11-29 の時点でも実施していません。

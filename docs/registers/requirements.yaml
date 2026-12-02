@@ -73,12 +73,15 @@ requirements:
   - {id: REQ-023, legacy_id: FR-23, type: functional, priority: 推奨, basis: current,
      text: "docs/ を GitHub Wiki へ一方向に反映する（正本は docs/）。PR では生成とリンクの検査だけを行う",
      components: [CMP-017], tests: [TC-26]}
+  - {id: REQ-034, type: functional, priority: 推奨, basis: agreed,
+     text: "現環境の Thunderbird の設定（アカウント、カレンダー、連絡先、画面の設定）と、ローカルだけのデータを書き出し、新しい Mac に配れる。起動中でも使える",
+     components: [CMP-019], tests: [TC-32, TC-33, TC-34]}
   - {id: REQ-024, legacy_id: NFR-01, type: non-functional, priority: 必須, basis: current,
      text: "冪等性: 繰り返し実行しても同じ状態に収束する",
      components: [CMP-004, CMP-005, CMP-009, CMP-011, CMP-012], tests: [TC-21]}
   - {id: REQ-025, legacy_id: NFR-02, type: non-functional, priority: 必須, basis: current,
      text: "機密保護: パスワード・トークンをリポジトリ・ログ・設定ファイルに平文で残さない",
-     components: [CMP-002, CMP-004, CMP-012], tests: [TC-25]}
+     components: [CMP-002, CMP-004, CMP-012, CMP-019], tests: [TC-25]}
   - {id: REQ-026, legacy_id: NFR-03, type: non-functional, priority: 必須, basis: current,
      text: "権限: root で実行しない。sudo は必要な箇所だけで使う",
      components: [CMP-001, CMP-009], tests: [review]}

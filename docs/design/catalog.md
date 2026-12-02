@@ -271,6 +271,15 @@ VIP の値は `roles/macos/defaults/main.yml` を参照してください。
 | `dotfiles_update` | `true` | 既存 clone を更新する |
 | `dotfiles_install_command` | `./install.sh`（`personal` は `./install.sh --restore-secrets`） | 空文字なら実行しない |
 
+### 6.6 Thunderbird の設定（`thunderbird` role）
+
+| 項目 | 内容 |
+| --- | --- |
+| 配るもの | `user.js`（アカウント、ID、SMTP、カレンダー、連絡先、画面の設定）。値は dotfiles（非公開）にあり、このリポジトリにはない |
+| ローカルだけのデータ | `Mail/`、`abook.sqlite`、`calendar-data/local.sqlite`、`msgFilterRules.dat`（暗号化したアーカイブ） |
+| 含めないもの | `ImapMail/`（IMAP から再取得）、パスワード・OAuth のトークン（`logins.json`、`key4.db`）、実行時の状態 |
+| 変数 | `roles/thunderbird/defaults/main.yml` |
+
 ## 7. アプリ設定の取り込み対象（`make import-settings`）
 
 `scripts/import-app-settings.sh` が現環境の設定を `~/dotfiles/home/...` へコピーします。

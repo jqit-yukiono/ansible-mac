@@ -1,0 +1,72 @@
+---
+- name: Check Thunderbird settings file exists
+  ansible.builtin.stat:
+    path: "{{ thunderbird_settings_dir }}/user.js"
+  register: thunderbird_user_js
+  when: thunderbird_enabled
+
+- name: Warn when Thunderbird settings are missing
+  ansible.builtin.debug:
+    msg: "{{ thunderbird_settings_dir }}/user.js が無いため Thunderbird の設定は配りません（make export-thunderbird で作成）"
+  when:
+    - thunderbird_enabled
+    - not thunderbird_user_js.stat.exists
+
+# --check でも scripts/thunderbird.py の --check で差分だけを調べる（何も書かない）。
+- name: Apply Thunderbird settings
+  ansible.builtin.command:
+    argv: >-
+      {{
+        [
+          'python3', playbook_dir ~ '/scripts/thunderbird.py',
+          '--profile-root', thunderbird_profile_root,
+          'apply', '--src', thunderbird_settings_dir, '--mode', thunderbird_settings_mode
+        ] + (['--check'] if ansible_check_mode else [])
+      }}
+  register: thunderbird_apply
+  changed_when: "'changed=true' in thunderbird_apply.stdout"
+  check_mode: false
+  when:
+    - thunderbird_enabled
+    - thunderbird_user_js.stat.exists
+
+- name: Check Thunderbird local data archive exists
+  ansible.builtin.stat:
+    path: "{{ thunderbird_local_data_archive }}"
+  register: thunderbird_archive
+  when:
+    - thunderbird_enabled
+    - thunderbird_restore_local_data
+
+# パスワードだけを取り出して渡す。~/.secrets.env の他の値は、スクリプトに渡さない。
+# $HOME と $@ を Ansible に展開させない（expand_argument_vars: false）。
+- name: Restore Thunderbird local data
+  ansible.builtin.command:
+    argv: >-
+      {{
+        [
+          'sh', '-c',
+          'P="$(. "$HOME/.secrets.env" 2>/dev/null; printf %s "${THUNDERBIRD_BACKUP_PASSWORD-}")";'
+          ~ ' THUNDERBIRD_BACKUP_PASSWORD="$P" exec python3 "$@"',
+          'sh', playbook_dir ~ '/scripts/thunderbird.py',
+          '--profile-root', thunderbird_profile_root,
+          'restore-local', '--src', thunderbird_local_data_archive
+        ] + (['--check'] if ansible_check_mode else [])
+          + (['--quit-running'] if thunderbird_quit_running else [])
+      }}
+    expand_argument_vars: false
+  register: thunderbird_restore
+  changed_when: "'changed=true' in thunderbird_restore.stdout"
+  failed_when: thunderbird_restore.rc not in [0, 3, 4]
+  check_mode: false
+  when:
+    - thunderbird_enabled
+    - thunderbird_restore_local_data
+    - thunderbird_archive.stat.exists
+
+- name: Report skipped Thunderbird local data restore
+  ansible.builtin.debug:
+    msg: "{{ thunderbird_restore.stdout_lines | reject('match', 'changed=') | list }}"
+  when:
+    - thunderbird_restore is not skipped
+    - thunderbird_restore.rc in [3, 4]
