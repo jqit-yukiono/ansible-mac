@@ -65,6 +65,7 @@ Homebrew・App Store アプリ・macOS 設定・Git 設定・dotfiles・Claude C
 | `make git` | Git のグローバル設定 |
 | `make dotfiles` | dotfiles の clone/update と install |
 | `make import-settings` | 現環境のアプリ設定を dotfiles に取り込み |
+| `make export-thunderbird` / `make thunderbird` | Thunderbird の設定を書き出す / 配る（[運用手順書](docs/design/operations.md) の 3.9） |
 | `make npm` / `make uv` | npm グローバルパッケージ / uv ツール |
 
 > **部分実行のターゲットはプロファイルを引き継ぎません**（共通セットだけで動きます）。
@@ -134,10 +135,12 @@ ansible-mac/
 │   ├── macos/                # macOS 設定 / ホスト名 / /etc/hosts
 │   ├── git/                  # Git グローバル設定
 │   ├── dotfiles/             # dotfiles の clone/update と install
-│   └── mcp/                  # Claude Code の MCP サーバ登録
+│   ├── mcp/                  # Claude Code の MCP サーバ登録
+│   └── thunderbird/          # Thunderbird の設定の配布
 ├── scripts/
 │   ├── import-app-settings.sh  # 現環境のアプリ設定を dotfiles へ取り込み
 │   ├── check_docs.py           # 台帳と文書の検査
+│   ├── thunderbird.py          # Thunderbird の設定の書き出しと配布
 │   ├── sync_wiki.py            # docs/ から GitHub Wiki を生成（--check で差分検出）
 │   └── update_changes.py       # git の履歴から変更の台帳を生成
 ├── .github/workflows/        # CI、版数追従 PR の自動作成、docs/ の Wiki ミラー
@@ -155,6 +158,7 @@ GitHub Actions（`pull_request` と `main` への push）で、次のチェッ�
 | `shellcheck` | Shell スクリプトの静的チェック |
 | `markdownlint-cli2` | Markdown（`README.md` と `docs/`）の静的チェック |
 | `ruff`（pre-commit） | Python スクリプトの静的チェックと書式 |
+| `unittest` | `scripts/test_*.py` のテスト |
 | `scripts/check_docs.py` | 台帳の ID・参照・必須項目、パス、リンク、文書の見出し表 |
 | `mermaid-cli` | Mermaid の図が描画できること |
 | `scripts/sync_wiki.py` | Wiki の生成と、生成結果の再確認（`--check`） |

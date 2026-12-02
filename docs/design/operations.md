@@ -88,6 +88,7 @@ make dev        # または make personal
 | dotfiles | `ansible-playbook site.yml --tags dotfiles -e @vars/personal.yml` | `personal` は `--restore-secrets` 付き |
 | MCP | `ansible-playbook site.yml --tags mcp` | `make` ターゲットはない |
 | アプリ設定の取り込み | `make import-settings` | 3.6 を参照 |
+| Thunderbird の設定 | `make export-thunderbird`（書き出し）/ `make thunderbird`（配布） | 3.9 を参照 |
 | npm / uv | `make npm` / `make uv` | `make dev` でも実行される |
 
 `sudo` が不要な対象（`git`、`dotfiles` など）は、パスワードの入力で空のまま Enter でも動きます。
@@ -164,6 +165,34 @@ uv run scripts/sync_wiki.py /tmp/ansible-mac-wiki --check          # 差分の�
 書き込みは `GITHUB_TOKEN` だけで行います（初回の同期で確認済み）。PAT は使わないため、Secrets に登録する必要はありません。
 かつては `WIKI_TOKEN` を優先する作りでしたが、登録された PAT で push が 403 になり、同期が失敗したため、やめました（ADR-15）。
 失敗時の対処は、6 章のトラブルシューティングを参照してください。
+
+### 3.9 Thunderbird の設定を新しい Mac に移す
+
+起動中でも使えます。ただし `Mail/` は終了してから書き出す方が確実です。
+
+1. **書き出す（今の Mac）**
+
+   ```bash
+   make export-thunderbird                                        # 設定だけ
+   THUNDERBIRD_BACKUP_PASSWORD='...' make export-thunderbird THUNDERBIRD_EXPORT_FLAGS=--local-data
+   ```
+
+   - 書き出し先は `~/dotfiles/apps/thunderbird`（`THUNDERBIRD_EXPORT_DIR` で変更）。`user.js` と、`--local-data` のときは暗号化したアーカイブができます
+   - パスワードは、コマンドラインに直接書かず、`~/.secrets.env` に `THUNDERBIRD_BACKUP_PASSWORD` として Vault へ登録しておきます（シェルの履歴に残さないため）
+   - 出力は、除外した項目の数だけを表示します（値は表示しません）
+2. **dotfiles にコミットする。** `user.js` にはメールアドレス、サーバー名、カレンダーの URL が入ります。**非公開のリポジトリ**に置いてください。アーカイブは暗号化されていますが、履歴が増えるので置き場所を決めてください
+3. **配る（新しい Mac）。** `make dotfiles` で dotfiles を取得し、`make thunderbird` を実行します。Thunderbird は、まだ起動しないでください
+4. **起動して OAuth を再認証する。** OAuth のアカウントは、再認証が要ります。メール本体は IMAP から再取得されます（件数が多いと時間がかかります）
+
+| 状況 | 動作 |
+| --- | --- |
+| すでに起動したことがあるプロファイル | 既定の `seed` では配りません。`thunderbird_settings_mode: enforce` で配ると、`user.js` に書き、起動のたびに値が戻ります |
+| プロファイルが複数あり、既定が決まらない | `profiles.ini` を置き換えずに止まります。`-e thunderbird_profile=<Profiles/ の下のディレクトリ名>` で指定します |
+| パスワードが違う、アーカイブが壊れている | 復元が失敗して、playbook が止まります。何も書かず、再実行できます |
+| Thunderbird が起動中 | `user.js` は配れます（反映は次の起動）。ローカルデータの復元は止まります。`-e thunderbird_quit_running=true` で、終了を依頼してから復元します |
+| パスワードがない | ローカルデータの復元だけを止めて、理由を表示します |
+
+ローカルデータには、メール本体（ローカルフォルダー、POP3）が入ります。復元は、起動したことがないプロファイルにだけ行います。署名のファイルがプロファイルの外にある ID は、書き出しの出力に件数が表示されます。手でコピーしてください。
 
 ### 3.8 課題と変更の記録
 

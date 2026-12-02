@@ -32,6 +32,7 @@
 | ADR-14 | Ansible の出力を `default` コールバックと `result_format = yaml` にする |
 | ADR-15 | `docs/` を GitHub Wiki へ一方向にミラーする（正本は `docs/`） |
 | ADR-16 | 台帳（YAML）を正本にし、非公開の詳細は分けて管理する |
+| ADR-17 | Thunderbird の設定を、まっさらなプロファイルにだけ `user.js` で配る |
 
 ## ADR-01 `localhost` への Ansible 自己適用と Makefile のラッパー
 
@@ -192,3 +193,13 @@
 | 理由 | 機械で検査でき、AI と人が同じ事実を読める。台帳から Wiki の表を生成すれば二重の編集がなくなる |
 | 帰結 | 旧 ID（`FR-` / `NFR-` / `KI-`）は `legacy_id` に残る。`KI-01` と `KI-05` は台帳より前に解消し、`changes.yaml` の `resolved_legacy` に残る。非公開の詳細は clone しただけでは読めない |
 | 根拠 | 本変更（`docs/registers/`、`scripts/check_docs.py`、`scripts/sync_wiki.py`） |
+
+## ADR-17 Thunderbird の設定を、まっさらなプロファイルにだけ `user.js` で配る
+
+| 項目 | 内容 |
+| --- | --- |
+| 状況 | 今の Thunderbird の設定を、新しい Mac に移したい。プロファイルは約 18 GB で、ほとんどがメール本体。プロファイルのディレクトリ名は Mac ごとにランダムで、`prefs.js` は Thunderbird が終了時に作り直す |
+| 決定 | `prefs.js` を `user.js` の形に変換して dotfiles に置き、起動したことがないプロファイルの `prefs.js` に書く（`seed`）。起動後は Thunderbird が管理し、何も書かない。毎回戻したいときのために、`user.js` に書く `enforce` も用意する。ローカルだけのデータは、暗号化したアーカイブで別に扱う |
+| 理由 | `prefs.js` のシンボリックリンクは、書き換えのたびに実ファイルに置き換わる。`user.js` は起動のたびに値を上書きするので、残すと、あとで足したアカウントが消える（初版は `user.js` を置いてから消す方式で、消すのが次の ansible の実行になるため、その間の変更が失われる。Codex の指摘で `prefs.js` に書く方式へ変えた）。メール本体は IMAP から再取得でき、サーバーにないデータだけを守ればよい |
+| 帰結 | 既存の Mac には何もしない（安全）。OAuth のアカウントは新しい Mac で再認証が要る。署名のファイルがプロファイルの外にあると、手でコピーする。新しい Mac での通し実行は未確認 |
+| 根拠 | 本変更（`roles/thunderbird`、`scripts/thunderbird.py`）。手元のプロファイルで書き出しを確認した |

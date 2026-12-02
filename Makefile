@@ -1,6 +1,11 @@
-.PHONY: all init dev personal check homebrew mas xcode pleiades filezilla macos git dotfiles import-settings npm uv help
+.PHONY: all init dev personal check homebrew mas xcode pleiades filezilla macos git dotfiles import-settings export-thunderbird thunderbird npm uv help
 
 PLAYBOOK = ansible-playbook site.yml
+
+# Thunderbird の設定の書き出し先（dotfiles に置く）。ローカルだけのデータも含めるときは
+# THUNDERBIRD_EXPORT_FLAGS=--local-data（THUNDERBIRD_BACKUP_PASSWORD が必要）。
+THUNDERBIRD_EXPORT_DIR ?= $(HOME)/dotfiles/apps/thunderbird
+THUNDERBIRD_EXPORT_FLAGS ?=
 
 # npm global packages
 NPM_PACKAGES = \
@@ -35,6 +40,8 @@ help:
 	@echo "  git        Git 設定のみ"
 	@echo "  dotfiles   dotfiles の clone/update と install"
 	@echo "  import-settings 現環境のアプリ設定を dotfiles に取り込み"
+	@echo "  export-thunderbird 現環境の Thunderbird の設定を user.js に書き出し"
+	@echo "  thunderbird dotfiles の user.js を Thunderbird に配る"
 	@echo "  npm        npm グローバルパッケージのみ"
 	@echo "  uv         uv ツールのみ"
 
@@ -117,6 +124,12 @@ dotfiles:
 
 import-settings:
 	scripts/import-app-settings.sh
+
+export-thunderbird:
+	python3 scripts/thunderbird.py export --out "$(THUNDERBIRD_EXPORT_DIR)" $(THUNDERBIRD_EXPORT_FLAGS)
+
+thunderbird:
+	$(PLAYBOOK) --tags thunderbird
 
 npm:
 	@echo "==> Installing npm global packages..."

@@ -1,0 +1,20 @@
+---
+# Thunderbird の設定を、dotfiles に置いた user.js から配る（scripts/thunderbird.py を呼ぶ）。
+# user.js は `make export-thunderbird` で作り、dotfiles にコミットする。
+thunderbird_enabled: true
+thunderbird_settings_dir: "{{ dotfiles_dest }}/apps/thunderbird"
+thunderbird_profile_root: "{{ ansible_env.HOME }}/Library/Thunderbird"
+# profiles.ini に複数のプロファイルがあり、既定が決まらないときだけ、Profiles/ の下のディレクトリ名で指定する。
+thunderbird_profile: ""
+
+# seed: まっさらなプロファイルの prefs.js に書く（起動後は Thunderbird が管理し、あとの変更は消えない）。
+# enforce: user.js に書き、起動のたびに書き出した値へ戻す。
+thunderbird_settings_mode: seed
+
+# ローカルだけにあるデータ（ローカルフォルダー、POP3、ローカルの連絡先とカレンダー）の暗号化アーカイブ。
+# 復号のパスワードは ~/.secrets.env の THUNDERBIRD_BACKUP_PASSWORD から読む。
+thunderbird_restore_local_data: true
+thunderbird_local_data_archive: "{{ thunderbird_settings_dir }}/local-data.tar.gz.enc"
+
+# 復元は Thunderbird が起動していないときだけ行う。true にすると、終了を依頼してから復元する。
+thunderbird_quit_running: false

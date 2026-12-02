@@ -79,6 +79,12 @@ components:
     paths: [scripts/import-app-settings.sh]
     depends_on: [CMP-011]
     requirements: [REQ-017]
+  - id: CMP-019
+    name: thunderbird role
+    role: Thunderbird の設定（user.js）と、ローカルだけのデータの暗号化アーカイブを、書き出して配る
+    paths: [roles/thunderbird, scripts/thunderbird.py, scripts/test_thunderbird.py]
+    depends_on: [CMP-011]
+    requirements: [REQ-025, REQ-034]
   - id: CMP-014
     name: CI
     role: 書式・lint・構文・文書の検査

@@ -35,3 +35,5 @@
       tags: dotfiles
     - role: mcp
       tags: mcp
+    - role: thunderbird
+      tags: thunderbird

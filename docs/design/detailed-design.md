@@ -38,6 +38,8 @@
 | `git` | `--tags git` | **なし** | なし |
 | `dotfiles` | `--tags dotfiles` | **なし** | なし |
 | `import-settings` | `scripts/import-app-settings.sh` | — | なし |
+| `export-thunderbird` | `python3 scripts/thunderbird.py export --out $(THUNDERBIRD_EXPORT_DIR) $(THUNDERBIRD_EXPORT_FLAGS)` | — | なし |
+| `thunderbird` | `--tags thunderbird` | **なし** | なし |
 | `npm` | `NPM_PACKAGES` を `npm list -g` で確認し、未導入のものだけ `npm install -g` | — | なし |
 | `uv` | `UV_TOOLS` を `uv tool list` で確認し、未導入のものだけ `uv tool install` | — | なし |
 | `ensure-not-root` | `id -u` が 0 なら中止（内部用） | — | — |
@@ -173,6 +175,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | git | `git_user_name` / `git_user_email` / `git_default_branch` / `git_core_editor` | `""` / `""` / `main` / `vim` | 共通で上書きされる |
 | dotfiles | `dotfiles_repo` / `dotfiles_dest` / `dotfiles_version` / `dotfiles_update` / `dotfiles_install_command` | 共通と同じ値 | |
 | mcp | `mcp_enabled` / `mcp_scope` / `mcp_servers` | `true` / `user` / 11 サーバ | |
+| thunderbird | `thunderbird_enabled` / `thunderbird_settings_dir` / `thunderbird_profile_root` / `thunderbird_profile` / `thunderbird_settings_mode` / `thunderbird_restore_local_data` / `thunderbird_local_data_archive` / `thunderbird_quit_running` | `true` / `~/dotfiles/apps/thunderbird` / `~/Library/Thunderbird` / 空 / `seed` / `true` / `<設定のディレクトリ>/local-data.tar.gz.enc` / `false` | |
 
 ## 4. role 詳細
 
@@ -355,6 +358,29 @@ flowchart TD
 - 登録済みのサーバは更新しません。定義を変えたときは `claude mcp remove <name> --scope user` の後に再実行します
 - `mcp_servers` の各要素は `name` と `config`（`claude mcp add-json` に渡す JSON）です。一覧は [catalog.md](catalog.md) を参照してください
 
+### 4.10 `thunderbird`
+
+**目的**: dotfiles に置いた Thunderbird の設定（`user.js`）と、ローカルだけのデータを、新しい Mac に配る。処理は `scripts/thunderbird.py` が行い、role は呼び出しと結果の判定だけを持つ。
+
+| 順 | タスク | モジュール | 条件・要点 |
+| --- | --- | --- | --- |
+| 1 | Check Thunderbird settings file exists | `stat` | `<thunderbird_settings_dir>/user.js` |
+| 2 | Warn when Thunderbird settings are missing | `debug` | 1 が無いとき。警告して以降をスキップ |
+| 3 | Apply Thunderbird settings | `command` | `thunderbird.py apply`。出力に `changed=true` があれば changed。`--check` のときは `--check` を渡し、何も書かない |
+| 4 | Check Thunderbird local data archive exists | `stat` | `thunderbird_local_data_archive` |
+| 5 | Restore Thunderbird local data | `command` | `thunderbird.py restore-local`。パスワードだけを `~/.secrets.env` から取り出して渡す。終了コード 0 / 3 / 4 を許す |
+| 6 | Report skipped Thunderbird local data restore | `debug` | 5 が 3（起動中）か 4（パスワードなし、または起動済みのプロファイル）のとき、理由を表示 |
+
+5 の終了コードが 0・3・4 以外（5 の復号の失敗など）のときは、role が失敗する。
+
+- **seed（既定）:** 起動したことがないプロファイルの `prefs.js` に書く。起動後は Thunderbird が `prefs.js` を管理するので、あとで足したアカウントは消えない。起動済みのプロファイルには何も書かない（`enforce` が残した管理下の `user.js` があれば削除する）。
+- **enforce:** `user.js` に書き、起動のたびに書き出した値へ戻す。
+- **起動済みの判定:** `times.json`、`compatibility.ini`、`key4.db`、`cert9.db`、`places.sqlite`、`xulstore.json`、`extensions.json` のどれかがあれば起動済み（`prefs.js` の有無では判定しない。seed が `prefs.js` を作るため）。
+- プロファイルがなければ、`Profiles/<ランダム>.default-release` と `profiles.ini` を作る（`-CreateProfile` は使わない。起動中でも動くため）。`profiles.ini` にプロファイルがあるのに既定が決まらないときは、`profiles.ini` を置き換えずに停止する。`thunderbird_profile`（`--profile`）でディレクトリ名を指定する。
+- **起動中の動作:** `user.js` の配置は起動中でも行う（反映は次の起動）。ローカルデータの復元は、起動中は止める（終了コード 3）。`thunderbird_quit_running: true` なら、終了を依頼して待つ。
+- **ローカルデータの復元:** 起動したことがないプロファイルにだけ行う。既存のファイルは上書きしない。終了を依頼したあとは、起動済みでないかを確認し直す。済みの印（`.ansible-local-data-restored`）を置く。
+- **失敗の扱い:** パスワードが違う、アーカイブが壊れている（終了コード 5）ときは、role を失敗にする。パスワードがない、起動済み（4）、起動中（3）は、理由を表示して先へ進む。
+
 ## 5. スクリプト
 
 ### 5.1 `scripts/import-app-settings.sh`
@@ -402,6 +428,27 @@ flowchart TD
 `uv run scripts/update_changes.py [<ref>]`（既定 `origin/main`）で、`changes.yaml` にない commit を追記します。
 日付・件名・PR 番号・変更ファイルだけを使います。既存の項目は書き換えないため、`resolved_issues` は手で追記します。
 
+### 5.5 `scripts/thunderbird.py`
+
+標準ライブラリだけの Python（3.9 以上。macOS 標準の `/usr/bin/python3` で動く）。
+
+| サブコマンド | 内容 |
+| --- | --- |
+| `export --out DIR [--local-data]` | `prefs.js` から `DIR/user.js` を作る。`--local-data` では `DIR/local-data.tar.gz.enc` も作る |
+| `apply --src DIR [--mode seed\|enforce] [--check]` | 設定を既定のプロファイルへ配る（seed は `prefs.js`、enforce は `user.js`）。プロファイルがなければ作る |
+| `restore-local --src FILE [--check] [--quit-running]` | 暗号化アーカイブを、起動したことがないプロファイルへ復元する |
+
+| 項目 | 内容 |
+| --- | --- |
+| 書き出さないもの | パスワード・トークンらしい名前の項目、実行時の状態（`app.update.*`、`datareporting.*`、`nimbus.*`、最終同期の時刻など）、絶対パス（ホームを含む値と、2 階層以上のパス） |
+| ローカルデータの範囲 | `Mail/`（ローカルフォルダー、POP3。`*.msf` を除く）、`abook.sqlite`、`calendar-data/local.sqlite`、`msgFilterRules.dat`。`ImapMail/` は含めない（IMAP から再取得する） |
+| 暗号化 | `openssl enc -aes-256-cbc -pbkdf2 -iter 600000`。パスワードは環境変数 `THUNDERBIRD_BACKUP_PASSWORD`（`-pass env:`）で渡し、引数に出さない |
+| 起動中の書き出し | SQLite は `backup` で整合したコピーを取る。`Mail/` は起動中の書き込みと重なる可能性があるため、確実にするには終了してから書き出す。`prefs.js` に直近の変更が反映されていない可能性がある |
+| 終了コード | 0 完了、2 入力の不足（プロファイルが決まらないなど）、3 起動中のため中止、4 パスワードがない・起動済みなどで中止、5 復号や展開の失敗 |
+| 暗号化の出力 | 同じディレクトリの一時ファイルへ書き、成功してから置き換える（途中で失敗しても、前のアーカイブを壊さない） |
+| `--profile NAME` | `Profiles/` の下のディレクトリ名か絶対パス。既定が決まらないときだけ必要 |
+| テスト | `scripts/test_thunderbird.py`（CI で実行） |
+
 ## 6. GitHub Actions
 
 ### 6.1 `ci.yml`
@@ -421,6 +468,7 @@ flowchart TD
 11. `pre-commit run --all-files`（`ruff-check` と `ruff-format`）
 12. `python scripts/check_docs.py`
 13. `mmdc` で `README.md` と `docs/` の Mermaid を描画する
+14. `python -m unittest discover -s scripts -p 'test_*.py'`（`scripts/thunderbird.py` のテスト）
 
 ### 6.2 `ansible-mac-update-mac-app-version.yml`
 
