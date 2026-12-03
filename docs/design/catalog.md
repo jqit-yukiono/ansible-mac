@@ -283,11 +283,11 @@ VIP の値は `roles/macos/defaults/main.yml` を参照してください。
 ## 7. アプリ設定の取り込み対象（`make import-settings`）
 
 `scripts/import-app-settings.sh` が現環境の設定を `~/dotfiles/home/...` へコピーします。
-パスワード DB・証明書 DB・メール本体・VS Code の `globalStorage` など、秘密情報や巨大な生成物は取り込みません。
+パスワード DB・証明書 DB・メール本体・FileZilla のサイトと転送キュー・VS Code の `globalStorage` など、秘密情報や巨大な生成物は取り込みません。
 Thunderbird は、この仕組みでは取り込みません（`make export-thunderbird`。6.6 を参照）。
 
 | アプリ | 取り込む対象 |
 | --- | --- |
 | VS Code | `settings.json`, `keybindings.json`, `tasks.json`, `snippets/`, `prompts/` |
-| FileZilla | `~/.config/filezilla/`, `org.filezilla-project.filezilla.plist` |
+| FileZilla | `~/.config/filezilla/layout.xml`, `org.filezilla-project.filezilla.plist`（サイト、設定、転送キューは取り込まない） |
 | Eclipse / Pleiades | `setup-pleiades/Preferences`、`~/Library/Preferences/` 直下の `*eclipse*` |

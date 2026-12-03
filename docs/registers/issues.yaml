@@ -379,7 +379,7 @@ issues:
   - id: ISS-034
     title: 設定の取り込み対象の範囲
     severity: low
-    status: open
+    status: fixed
     visibility: private
   - id: ISS-035
     title: この Mac の状態が定義と一致していない

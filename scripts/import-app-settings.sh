@@ -55,7 +55,10 @@ copy_dir "${VSCODE_USER_DIR}/prompts" "Library/Application Support/Code/User/pro
 # sync tokens, runtime state and absolute paths. prefs.js is not copied as it is.
 
 log "==> Importing FileZilla settings"
-copy_dir "${HOME}/.config/filezilla" ".config/filezilla"
+# Only the window layout. The rest of ~/.config/filezilla is left out on purpose:
+# sitemanager.xml holds the saved servers and users, filezilla.xml the open tabs and proxy
+# settings, and queue.sqlite3 the transfer queue.
+copy_file "${HOME}/.config/filezilla/layout.xml" ".config/filezilla/layout.xml"
 copy_file "${HOME}/Library/Preferences/org.filezilla-project.filezilla.plist" \
   "Library/Preferences/org.filezilla-project.filezilla.plist"
 
@@ -68,4 +71,4 @@ find "${HOME}/Library/Preferences" -maxdepth 1 -type f -iname '*eclipse*' -print
   done
 
 log "==> Done"
-log "Review ${DOTFILES_HOME} before committing. Secrets such as cert DBs, mail stores, and VS Code globalStorage are intentionally skipped. Thunderbird: make export-thunderbird."
+log "Review ${DOTFILES_HOME} before committing. Secrets such as cert DBs, mail stores, FileZilla servers, and VS Code globalStorage are intentionally skipped. Thunderbird: make export-thunderbird."

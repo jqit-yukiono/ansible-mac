@@ -491,3 +491,13 @@ changes:
       - CMP-018
       - CMP-019
     resolved_issues: []
+  - id: CHG-047
+    date: '2026-12-03'
+    type: refactor
+    summary: import-app-settings.sh から Thunderbird を外し、変更の台帳を更新する
+    commit: '2772743'
+    pr: 31
+    components:
+      - CMP-013
+      - CMP-018
+    resolved_issues: []
