@@ -1,0 +1,27 @@
+docs/design/testing.md
+  s_2d92bd0de0c146::t_a29149136e403d 234
+docs/registers/issues.yaml
+  s_2d92bd0de0c146::t_a29149136e403d 382
+docs/design/catalog.md
+  s_2d92bd0de0c146::t_a29149136e403d 286,292
+docs/registers/changes.yaml
+  s_2d92bd0de0c146::t_a29149136e403d 494-503
+scripts/import-app-settings.sh
+  s_2d92bd0de0c146::t_a29149136e403d 58-61,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "acdf0911792aeb91e0981039e64d1a0066a0f52f",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
