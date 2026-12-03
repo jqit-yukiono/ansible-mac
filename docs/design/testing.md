@@ -231,7 +231,7 @@ make dotfiles && make import-settings
 git -C ~/dotfiles status -sb
 ```
 
-期待: [catalog.md](catalog.md) の 7 章の対象だけが `~/dotfiles/home/` に入る。Thunderbird のパスワード DB・証明書 DB、VS Code の `globalStorage` が含まれない。
+期待: [catalog.md](catalog.md) の 7 章の対象だけが `~/dotfiles/home/` に入る。証明書 DB、VS Code の `globalStorage` が含まれない。Thunderbird のファイルは、`~/dotfiles/home/Library/Thunderbird/` に作られない。
 
 ### TC-20 プロファイルの差分
 
