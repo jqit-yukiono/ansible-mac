@@ -471,3 +471,23 @@ changes:
       - CMP-018
       - CMP-019
     resolved_issues: []
+  - id: CHG-045
+    date: '2026-12-03'
+    type: docs
+    summary: 'PR #27 と #28 を変更の台帳に追加する'
+    commit: 968d743
+    pr: 29
+    components:
+      - CMP-018
+    resolved_issues: []
+  - id: CHG-046
+    date: '2026-12-03'
+    type: feat
+    summary: Thunderbird のローカルデータのアーカイブを NAS から読む
+    commit: 5b374c0
+    pr: 30
+    components:
+      - CMP-003
+      - CMP-018
+      - CMP-019
+    resolved_issues: []

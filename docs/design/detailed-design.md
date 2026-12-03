@@ -393,7 +393,7 @@ flowchart TD
 | 環境変数 | `DOTFILES_DIR`（既定 `~/dotfiles`） |
 | 関数 | `log`、`copy_file`（元がファイルのときだけコピー）、`copy_dir`（元がディレクトリのとき、**コピー先を削除してから**コピー） |
 | 異常終了 | `DOTFILES_DIR` が無いとき、メッセージを出して終了コード 1 |
-| 対象 | VS Code、Thunderbird（安全な設定ファイルのみ）、FileZilla、Eclipse / Pleiades の軽量な設定（[catalog.md](catalog.md) の 7 を参照） |
+| 対象 | VS Code、FileZilla、Eclipse / Pleiades の軽量な設定（[catalog.md](catalog.md) の 7 を参照）。Thunderbird は `thunderbird.py`（5.5）が扱う |
 | 書式 | `shfmt -d -i 2 -ci`・`shellcheck`（CI が検査）、`set -euo pipefail` |
 
 コピー後は `~/dotfiles` で差分を確認し、秘密情報が無いことを見てからコミットします。

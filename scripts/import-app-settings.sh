@@ -51,16 +51,8 @@ copy_file "${VSCODE_USER_DIR}/tasks.json" "Library/Application Support/Code/User
 copy_dir "${VSCODE_USER_DIR}/snippets" "Library/Application Support/Code/User/snippets"
 copy_dir "${VSCODE_USER_DIR}/prompts" "Library/Application Support/Code/User/prompts"
 
-log "==> Importing Thunderbird safe profile settings"
-THUNDERBIRD_DIR="${HOME}/Library/Thunderbird"
-copy_file "${THUNDERBIRD_DIR}/profiles.ini" "Library/Thunderbird/profiles.ini"
-copy_file "${THUNDERBIRD_DIR}/installs.ini" "Library/Thunderbird/installs.ini"
-while IFS= read -r -d '' profile_dir; do
-  profile_relative="${profile_dir#"${THUNDERBIRD_DIR}/"}"
-  copy_file "${profile_dir}/prefs.js" "Library/Thunderbird/${profile_relative}/prefs.js"
-  copy_file "${profile_dir}/handlers.json" "Library/Thunderbird/${profile_relative}/handlers.json"
-  copy_file "${profile_dir}/xulstore.json" "Library/Thunderbird/${profile_relative}/xulstore.json"
-done < <(find "${THUNDERBIRD_DIR}/Profiles" -maxdepth 1 -type d -name '*.default*' -print0 2>/dev/null)
+# Thunderbird is handled by scripts/thunderbird.py (make export-thunderbird), which leaves out
+# sync tokens, runtime state and absolute paths. prefs.js is not copied as it is.
 
 log "==> Importing FileZilla settings"
 copy_dir "${HOME}/.config/filezilla" ".config/filezilla"
@@ -76,4 +68,4 @@ find "${HOME}/Library/Preferences" -maxdepth 1 -type f -iname '*eclipse*' -print
   done
 
 log "==> Done"
-log "Review ${DOTFILES_HOME} before committing. Secrets such as Thunderbird passwords, cert DBs, mail stores, and VS Code globalStorage are intentionally skipped."
+log "Review ${DOTFILES_HOME} before committing. Secrets such as cert DBs, mail stores, and VS Code globalStorage are intentionally skipped. Thunderbird: make export-thunderbird."
