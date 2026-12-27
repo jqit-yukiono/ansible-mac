@@ -117,6 +117,31 @@ class Apply(Workspace):
         self.assertTrue(self.profile().name.endswith(".default-release"))
         self.assertIn("changed=false", self.apply()[1])
 
+    def test_a_new_profile_is_the_default_of_the_install(self):
+        self.apply()
+        relative = "Profiles/" + self.profile().name
+        for name in ("profiles.ini", "installs.ini"):
+            text = (self.root / name).read_text()
+            self.assertIn("Default=%s\nLocked=1" % relative, text)
+            self.assertIn(thunderbird.INSTALL_HASH, text)
+        self.assertEqual(thunderbird.read_profiles_ini(self.root)[1], [relative])
+
+    def test_an_older_unstarted_profile_gets_the_install_entry(self):
+        profile = self.root / "Profiles" / "abc.default-release"
+        profile.mkdir(parents=True)
+        ini = self.root / "profiles.ini"
+        ini.write_text(
+            "[Profile0]\nName=x\nIsRelative=1\nPath=Profiles/abc.default-release\nDefault=1\n"
+        )
+        (profile / "prefs.js").write_text(self.settings)
+        before = ini.read_text()
+        self.assertIn("changed=true", self.apply("--check")[1])
+        self.assertEqual(ini.read_text(), before)
+        self.assertIn("changed=true", self.apply()[1])
+        for name in ("profiles.ini", "installs.ini"):
+            self.assertIn("Default=Profiles/abc.default-release", (self.root / name).read_text())
+        self.assertIn("changed=false", self.apply()[1])
+
     def test_check_mode_writes_nothing(self):
         _, out = self.apply("--check")
         self.assertIn("changed=true", out)

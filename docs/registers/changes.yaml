@@ -529,3 +529,14 @@ changes:
       - CMP-018
       - CMP-019
     resolved_issues: []
+  - id: CHG-050
+    date: '2026-12-27'
+    type: fix
+    summary: ホスト名の変更を昇格し、Git の user.email を dotfiles にそろえる
+    commit: 780f580
+    pr: 34
+    components:
+      - CMP-003
+      - CMP-009
+      - CMP-018
+    resolved_issues: []

@@ -194,6 +194,7 @@ uv run scripts/sync_wiki.py /tmp/ansible-mac-wiki --check          # 差分の�
 | 状況 | 動作 |
 | --- | --- |
 | すでに起動したことがあるプロファイル | 既定の `seed` では配りません。`thunderbird_settings_mode: enforce` で配ると、`user.js` に書き、起動のたびに値が戻ります |
+| 起動したら、空の画面やアカウントの追加画面になる | Thunderbird が別のプロファイルを使っています（ISS-039）。終了して、`profiles.ini` と `installs.ini` の `[Install...]` / `[...]` の `Default=` を、配った `Profiles/<名前>.default-release` に直します |
 | プロファイルが複数あり、既定が決まらない | `profiles.ini` を置き換えずに止まります。`-e thunderbird_profile=<Profiles/ の下のディレクトリ名>` で指定します |
 | パスワードが違う、アーカイブが壊れている | 復元が失敗して、playbook が止まります。何も書かず、再実行できます |
 | Thunderbird が起動中 | `user.js` は配れます（反映は次の起動）。ローカルデータの復元は止まります。`-e thunderbird_quit_running=true` で、終了を依頼してから復元します |
