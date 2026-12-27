@@ -1,0 +1,31 @@
+docs/design/basic-design.md
+  s_2d92bd0de0c146::t_886912d4f54ec9 287
+docs/registers/changes.yaml
+  s_2d92bd0de0c146::t_886912d4f54ec9 514-531
+docs/design/testing.md
+  s_2d92bd0de0c146::t_886912d4f54ec9 137,411
+docs/design/design-decisions.md
+  s_2d92bd0de0c146::t_886912d4f54ec9 144
+docs/registers/issues.yaml
+  s_2d92bd0de0c146::t_886912d4f54ec9 167,169-174
+roles/macos/tasks/main.yml
+  s_2d92bd0de0c146::t_886912d4f54ec9 133-134
+docs/design/detailed-design.md
+  s_2d92bd0de0c146::t_886912d4f54ec9 259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7cd7966bba2f2afa975afdf51c87cfb47706a14",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
