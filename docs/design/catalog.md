@@ -108,7 +108,7 @@ ansible-mac が導入・管理する対象の一覧です。
 | formula | 備考 |
 | --- | --- |
 | `openjdk` | 最新の OpenJDK |
-| `openjdk@8` | **Intel Mac（`ansible_architecture == 'x86_64'`）のみ**。Apple Silicon では対象から外れる |
+| `openjdk@8` | **Intel Mac（`ansible_facts['architecture'] == 'x86_64'`）のみ**。Apple Silicon では対象から外れる |
 | `openjdk@11` | |
 | `openjdk@17` | |
 | `openjdk@21` | |

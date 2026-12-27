@@ -1,6 +1,6 @@
 ---
 dotfiles_repo: "https://github.com/jqit-yukiono/dotfiles.git"
-dotfiles_dest: "{{ ansible_env.HOME }}/dotfiles"
+dotfiles_dest: "{{ ansible_facts['env']['HOME'] }}/dotfiles"
 dotfiles_version: main
 dotfiles_update: true
 dotfiles_install_command: "./install.sh"

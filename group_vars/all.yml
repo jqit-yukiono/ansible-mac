@@ -117,7 +117,7 @@ git_core_editor: vim
 
 # dotfiles configuration（共通）
 dotfiles_repo: "https://github.com/jqit-yukiono/dotfiles.git"
-dotfiles_dest: "{{ ansible_env.HOME }}/dotfiles"
+dotfiles_dest: "{{ ansible_facts['env']['HOME'] }}/dotfiles"
 dotfiles_version: main
 dotfiles_update: true
 dotfiles_install_command: "./install.sh"
@@ -143,7 +143,7 @@ pleiades_release: "2026-09"
 pleiades_version: "20261016"
 pleiades_filename: "pleiades-{{ pleiades_release }}-java-mac-jre_{{ pleiades_version }}.dmg"
 pleiades_url: "https://nexus.sk4869.info/repository/raw-tools/eclipse/{{ pleiades_release }}/{{ pleiades_filename }}"
-pleiades_download_dest: "{{ ansible_env.HOME }}/Downloads/{{ pleiades_filename }}"
+pleiades_download_dest: "{{ ansible_facts['env']['HOME'] }}/Downloads/{{ pleiades_filename }}"
 
 # FileZilla（共通）
 # 社内 Nexus (raw-tools/filezilla) からダウンロード
@@ -154,7 +154,7 @@ filezilla_version: "3.72.1"
 filezilla_filename: "FileZilla_{{ filezilla_version }}_macos-arm64.app.tar.bz2"
 filezilla_url: >-
   https://nexus.sk4869.info/repository/raw-tools/filezilla/{{ filezilla_version }}/{{ filezilla_filename }}
-filezilla_download_dest: "{{ ansible_env.HOME }}/Downloads/{{ filezilla_filename }}"
+filezilla_download_dest: "{{ ansible_facts['env']['HOME'] }}/Downloads/{{ filezilla_filename }}"
 
 # Thunderbird（共通）
 # ローカルだけのデータの暗号化アーカイブは NAS（SMB の共有 Share）に置く。

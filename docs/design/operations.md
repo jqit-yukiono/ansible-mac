@@ -42,6 +42,12 @@
    eval "$(/opt/homebrew/bin/brew shellenv)"
    ```
 
+   dotfiles は非公開なので、続けて GitHub の認証を済ませます（ISS-038）。
+
+   ```bash
+   brew install gh && gh auth login && gh auth setup-git
+   ```
+
 3. 変数を確認します。他人の環境で使う場合は、`group_vars/all.yml` の `git_user_name` / `git_user_email` を自分の値に変更します。
 
 4. プロファイルを選んで実行します。実行の冒頭で macOS のログインパスワードを尋ねられます。
@@ -95,7 +101,8 @@ make dev        # または make personal
 
 ### 3.3 ドライランを使う
 
-`make check-dev` / `make check-personal` は、全体では完走しません（ISS-007）。role を絞って使ってください。
+`make check-dev` / `make check-personal` は、パスワードを空にすると `/etc/hosts` を飛ばして実行します。
+dotfiles を clone できないとき（ISS-038）と、`~/dotfiles` に未コミットの変更があるとき（ISS-014）は、`dotfiles` role で止まります。ほかの部分は、`ansible-playbook site.yml --check --skip-tags dotfiles -e @vars/personal.yml`（`dev` は `vars/dev.yml`）で確認できます。
 
 ```bash
 # パスワード入力を省略し、git role だけを確認する例
@@ -282,9 +289,9 @@ echo '{"event_type":"update-pleiades","client_payload":{"release":"<リリース
 | `make xcode` が何も起きない | ターゲットがない（ISS-015） | `ansible-playbook site.yml --tags xcode -e @vars/dev.yml` |
 | `make macos` の後にホスト名が変わった | プロファイルが引き継がれない（ISS-006） | `ansible-playbook site.yml --tags macos -e @vars/dev.yml` で戻す |
 | `make pleiades` で何も取得されない | `pleiades_enabled` が `false`（ISS-006） | `ansible-playbook site.yml --tags pleiades -e @vars/dev.yml` |
-| `Type mismatch. Type in defaults: float` | Dock の `tilesize` が float で保存されている（ISS-005） | `defaults delete com.apple.dock tilesize` を実行して再実行する |
-| `--check` で `object of type 'dict' has no attribute 'path'` | check モードで askpass の一時ディレクトリが作られない（ISS-007） | パスワードを空にして実行する。ただし `/etc/hosts` のタスクが失敗する |
-| `--check` で `sudo: a password is required`（`/etc/hosts`） | 昇格に必要なパスワードがない（ISS-007） | role を絞った `--check` を使う（3.3 を参照） |
+| `Refusing to load formula ... from untrusted tap` | 信頼していない tap の formula | `homebrew` role が自動で信頼します。`brew` を手で使うときは `brew trust --formula <owner/tap/formula>` |
+| `could not read Username for 'https://github.com'` | dotfiles を clone する認証がない（ISS-038） | 2.1 の GitHub の認証を済ませる |
+| `Local modifications exist in the destination` | `~/dotfiles` に未コミットの変更がある（ISS-014） | 変更をコミットするか退避する。今回だけなら `-e dotfiles_update=false` |
 | `curl: (22) The requested URL returned error: 404` | Nexus に該当の版数・ファイルがない、または到達できない | 4.2 の `curl -sfI` で URL を確認する。`*_version` / `*_release` を Nexus の内容に合わせる |
 | FileZilla が Intel Mac で動かない | 取得するのは arm64 用 | `filezilla_filename` と `filezilla_url` を x86 用（`..._macos-x86.app.tar.bz2`）に差し替える。Nexus にも x86 用が格納されている（2026-10-24 に確認） |
 | `claude CLI が見つからないため MCP 登録をスキップします` | `claude-code` cask が未導入、または PATH にない | `homebrew` を実行して導入し、新しいシェルで `mcp` を再実行する |

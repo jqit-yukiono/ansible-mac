@@ -56,7 +56,7 @@ Homebrew・App Store アプリ・macOS 設定・Git 設定・dotfiles・Claude C
 | `make init` | 前提条件（Homebrew / Ansible / collection）のセットアップ |
 | `make dev` | 開発用の全体適用（playbook + npm グローバルパッケージ + uv ツール） |
 | `make personal` | 普段使い用の全体適用（playbook のみ） |
-| `make check-dev` / `make check-personal` | ドライラン（現状は最後まで完走しません。[ISS-007](docs/registers/issues.yaml)） |
+| `make check-dev` / `make check-personal` | ドライラン（パスワードを空にすると `/etc/hosts` を飛ばします） |
 | `make homebrew` | Homebrew の formula / cask |
 | `make mas` | App Store アプリ |
 | `make pleiades` | Pleiades DMG の取得 |

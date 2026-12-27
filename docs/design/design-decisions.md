@@ -61,7 +61,7 @@
 | 状況 | pkg ベースの cask（Microsoft Office など）はインストール中に `sudo` を呼ぶ。Ansible は非対話のため、パスワードが渡らず `sudo: a terminal is required` で失敗した |
 | 決定 | `site.yml` の `vars_prompt` で `ansible_become_password` を取得し、Ansible の `become`（`/etc/hosts`）と、Homebrew の `SUDO_ASKPASS` の両方で使う。パスワードは別ファイルに置き、askpass は `cat` するだけにする |
 | 理由 | askpass の仕組みは `ansible_become_password` 変数で有効になるが、`--ask-become-pass` はこの変数を設定しないため、常に無効だった。パスワードをスクリプトに埋め込むと `$` や `\` で壊れる |
-| 帰結 | 実行の冒頭でパスワードを入力する。関連する未解消の課題がある（ISS-020）。check モードで動かない（ISS-007） |
+| 帰結 | 実行の冒頭でパスワードを入力する。関連する未解消の課題がある（ISS-020）。`--check` では askpass を使わない（2026-12-27 に修正。ISS-007） |
 | 根拠 | `0cd7775`（`Makefile` の `--ask-become-pass` を削除、`vars_prompt` を追加） |
 
 ## ADR-04 Pleiades / FileZilla を社内 Nexus 経由で配布
@@ -129,7 +129,7 @@
 | 項目 | 内容 |
 | --- | --- |
 | 状況 | 複数の Java バージョンを切り替えて使う。`openjdk@8` は x86_64 専用で、Apple Silicon では入らない |
-| 決定 | `homebrew_java_packages` の OpenJDK をまとめて導入し、`jenv add` で登録する。`ansible_architecture` が `x86_64` 以外のときは `openjdk@8` を外す |
+| 決定 | `homebrew_java_packages` の OpenJDK をまとめて導入し、`jenv add` で登録する。`ansible_facts['architecture']` が `x86_64` 以外のときは `openjdk@8` を外す |
 | 理由 | Apple Silicon で失敗する formula を最初から対象にしない |
 | 帰結 | Intel Mac では 8 も入る。`jenv` を有効にするシェル設定は dotfiles 側にある |
 | 根拠 | `cc3630c`（jenv で管理）、`36343cc`（アーキテクチャ別の formula） |
