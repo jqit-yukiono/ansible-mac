@@ -164,13 +164,14 @@ issues:
     prs: []
   - id: ISS-013
     title: ホスト名の変更に昇格がない
-    severity: medium
+    severity: high
     type: bug
-    confirmation: suspected
-    status: open
-    evidence: ["roles/macos/tasks/main.yml の Set Mac host names は become を指定していない"]
-    impact: 名前が違う Mac では scutil --set が権限不足で失敗する可能性がある（変更を伴うため未実行）
-    fix: 名前が未設定の Mac で確認し、必要なら become を付ける
+    confirmation: confirmed
+    status: fixed
+    evidence:
+      - "2026-12-27 に新しい Mac の make personal が、scutil --set の Permission denied で停止した"
+    impact: 名前が違う Mac では macos role で play が止まり、後続の role が実行されない
+    fix: Set Mac host names に become true を指定した
     components: [CMP-009]
     prs: []
   - id: ISS-014

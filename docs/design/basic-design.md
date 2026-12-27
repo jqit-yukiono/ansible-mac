@@ -284,7 +284,7 @@ homebrew_packages_dev_extra: [ ... ]     # dev だけの差分
 | Homebrew の操作 | 一般ユーザー | Homebrew は root で動かさない（`sudo make ...` は不可） |
 | pkg 系 cask が内部で呼ぶ `sudo` | 管理者パスワード | askpass ヘルパ（5.2） |
 | `/etc/hosts` の書き換え | root | `become: true` と `ansible_become_password` |
-| ホスト名の設定（`scutil --set`） | — | `become` を指定していない。管理者権限が必要な場合の挙動は実機で確認する（[testing.md](testing.md) の TC-09） |
+| ホスト名の設定（`scutil --set`） | root | `become: true` と `ansible_become_password`。名前が一致していれば実行しない |
 
 `ensure-not-root` は `dev` / `personal` / `homebrew` / `mas` / `macos` の各ターゲットが呼びます。
 

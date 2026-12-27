@@ -141,7 +141,7 @@
 | 状況 | 複数の Mac を機種・用途・個体で見分けたい |
 | 決定 | `hw.model` の接頭辞から `MACM`（mini）/ `MACB`（MacBook）/ `IMAC` / `MACS`（Studio）/ `MACP`（Pro）を決め、用途名（`DEV` / `OA`）と、シリアル番号の全体を連結する。大文字にし、英数字以外を取り除く。`ComputerName` / `HostName` / `LocalHostName` を同じ値にする |
 | 理由（推定） | 機種と用途が名前から分かり、シリアルで個体が一意になる |
-| 帰結 | プロファイルを渡さない `make macos` では用途名が消え、名前が変わる（ISS-006）。`scutil --set` は `become` なしで実行される（[testing.md](testing.md) の TC-09 で確認） |
+| 帰結 | プロファイルを渡さない `make macos` では用途名が消え、名前が変わる（ISS-006）。`scutil --set` は `become: true` で実行する（2026-12-27 に修正。ISS-013） |
 | 根拠 | `e83d5af`、`2b97c98`（シリアル全体を使う）、`07da4e8`（大文字・区切りなし） |
 
 ## ADR-12 `/etc/hosts` を `blockinfile` で管理し、社内 FQDN を内部 VIP へ向ける
