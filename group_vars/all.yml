@@ -111,7 +111,7 @@ mas_apps: "{{ mas_apps_common }}"
 
 # Git configuration（共通）
 git_user_name: "jqit-yukiono"
-git_user_email: "sk4869pw4869@gmail.com"
+git_user_email: "jqit.yuki.ono@gmail.com"
 git_default_branch: main
 git_core_editor: vim
 

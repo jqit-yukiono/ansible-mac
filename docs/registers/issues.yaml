@@ -222,6 +222,7 @@ issues:
     evidence:
       - "roles/git/tasks/main.yml:2"
       - "この Mac の ~/.gitconfig は ~/dotfiles/home/.gitconfig へのリンク（2026-11-29）"
+      - "2026-12-27 に group_vars の user.email が dotfiles と違い、git role が dotfiles の .gitconfig を書き換えた。同じ値にそろえた（二重管理は残る）"
     impact: git role の設定と dotfiles の内容のどちらが効くか分かりにくい。git role が dotfiles の作業コピーを書き換える
     fix: どちらかに一本化する
     components: [CMP-010, CMP-011]
