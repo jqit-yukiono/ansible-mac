@@ -16,6 +16,30 @@
     state: present
   loop: "{{ homebrew_taps }}"
 
+# Homebrew は信頼していない tap の formula を読み込まず、導入が丸ごと失敗する。
+# tap 全体ではなく、完全修飾名（owner/tap/formula）で指定した formula だけを信頼する。
+- name: Read trusted Homebrew formulae
+  ansible.builtin.command: brew trust --json=v1
+  register: homebrew_trust
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Warn when Homebrew trust cannot be read
+  ansible.builtin.debug:
+    msg: "brew trust を読めないため、tap の信頼を飛ばします: {{ homebrew_trust.stderr | default('') | trim }}"
+  when: homebrew_trust.rc != 0
+
+- name: Trust formulae from third-party taps
+  ansible.builtin.command: "brew trust --formula {{ item }}"
+  loop: >-
+    {{
+      homebrew_packages | select('search', '/')
+      | difference((homebrew_trust.stdout | from_json).formulae)
+      if homebrew_trust.rc == 0 else []
+    }}
+  changed_when: true
+
 - name: Install Homebrew packages
   community.general.homebrew:
     name: "{{ homebrew_packages }}"
@@ -27,7 +51,7 @@
     homebrew_java_packages_for_host: >-
       {{
         homebrew_java_packages
-        if ansible_architecture == 'x86_64'
+        if ansible_facts['architecture'] == 'x86_64'
         else homebrew_java_packages | reject('equalto', 'openjdk@8') | list
       }}
 
@@ -49,7 +73,9 @@
     state: directory
     suffix: askpass
   register: homebrew_cask_askpass
-  when: ansible_become_password | default('') | length > 0
+  when:
+    - ansible_become_password | default('') | length > 0
+    - not ansible_check_mode
 
 - name: Write sudo password file and askpass helper
   ansible.builtin.copy:
@@ -67,7 +93,9 @@
         cat '{{ homebrew_cask_askpass.path }}/secret'
   loop_control:
     label: "{{ item.name }}"
-  when: ansible_become_password | default('') | length > 0
+  when:
+    - ansible_become_password | default('') | length > 0
+    - not ansible_check_mode
   no_log: true
 
 - name: Install Homebrew casks
@@ -78,7 +106,7 @@
   environment: >-
     {{
       {'SUDO_ASKPASS': homebrew_cask_askpass.path ~ '/askpass.sh'}
-      if ansible_become_password | default('') | length > 0
+      if ansible_become_password | default('') | length > 0 and not ansible_check_mode
       else {}
     }}
   ignore_errors: true
@@ -87,12 +115,15 @@
   ansible.builtin.file:
     path: "{{ homebrew_cask_askpass.path | default('') }}"
     state: absent
-  when: ansible_become_password | default('') | length > 0
+  when:
+    - ansible_become_password | default('') | length > 0
+    - not ansible_check_mode
 
 - name: Get Homebrew prefix
   ansible.builtin.command: brew --prefix
   register: homebrew_prefix
   changed_when: false
+  check_mode: false
 
 - name: Add OpenJDK versions to jenv
   ansible.builtin.command: >

@@ -501,3 +501,13 @@ changes:
       - CMP-013
       - CMP-018
     resolved_issues: []
+  - id: CHG-048
+    date: '2026-12-03'
+    type: fix
+    summary: FileZilla は、画面の配置（layout.xml）だけを取り込む
+    commit: 46b0a4e
+    pr: 32
+    components:
+      - CMP-013
+      - CMP-018
+    resolved_issues: []

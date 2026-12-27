@@ -89,6 +89,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | `retry_files_enabled` | `False` | `.retry` ファイルを作らない |
 | `stdout_callback` / `result_format` | `default` / `yaml` | 結果を YAML 形式で出力する。`yaml` コールバックから移行した（コミット `4afb00b`） |
 | `[privilege_escalation] become` | `False` | 昇格は必要なタスクだけが明示する |
+| `inject_facts_as_vars` | `False` | facts は `ansible_facts[...]` で参照する（`ansible_facts['env']` などの自動注入は ansible-core 2.24 で廃止されるため） |
 
 ### 2.2 インベントリ
 
@@ -99,7 +100,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | 項目 | 値 |
 | --- | --- |
 | `hosts` / `connection` | `local` / `local` |
-| `gather_facts` | `true`（`ansible_architecture`、`ansible_env.HOME` などを使う） |
+| `gather_facts` | `true`（`ansible_facts['architecture']`、`ansible_facts['env']['HOME']` などを使う） |
 | `vars_prompt` | `ansible_become_password`（`private: true`、`unsafe: true`、`confirm: true`） |
 | `roles` | `homebrew` → `mas` → `xcode` → `pleiades` → `filezilla` → `macos` → `git` → `dotfiles` → `mcp` |
 
@@ -188,13 +189,15 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | 1 | Check Homebrew is installed | `stat` | `/opt/homebrew/bin/brew` の有無 |
 | 2 | Install Homebrew | `shell` | 1 で無いときだけ。公式インストーラを実行。`changed_when: true` |
 | 3 | Add Homebrew taps | `homebrew_tap` | `homebrew_taps` をループ |
+| 3a | Read trusted Homebrew formulae | `command` | `brew trust --json=v1`。`--check` でも実行する |
+| 3b | Trust formulae from third-party taps | `command` | `homebrew_packages` のうち完全修飾名（`/` を含む）で、未信頼のものだけ `brew trust --formula` |
 | 4 | Install Homebrew packages | `homebrew` | `homebrew_packages` を一括で `present`。`update_homebrew: true` |
-| 5 | Build OpenJDK package list for this Mac | `set_fact` | `ansible_architecture` が `x86_64` 以外なら `openjdk@8` を除外 |
+| 5 | Build OpenJDK package list for this Mac | `set_fact` | `ansible_facts['architecture']` が `x86_64` 以外なら `openjdk@8` を除外 |
 | 6 | Install OpenJDK packages | `homebrew` | 5 の結果が空でないとき。`update_homebrew: true` |
-| 7 | Create askpass work directory for pkg-based casks | `tempfile` | `ansible_become_password` が空でないとき。ディレクトリ、接尾辞 `askpass` |
+| 7 | Create askpass work directory for pkg-based casks | `tempfile` | `ansible_become_password` が空でないとき（`--check` では飛ばす）。ディレクトリ、接尾辞 `askpass` |
 | 8 | Write sudo password file and askpass helper | `copy` | 同上。`secret`（0600）と `askpass.sh`（0700）を作成。`no_log: true` |
-| 9 | Install Homebrew casks | `homebrew_cask` | `homebrew_casks` を 1 件ずつ。パスワードがあれば `SUDO_ASKPASS` を設定。`ignore_errors: true` |
-| 10 | Remove askpass work directory | `file` | パスワードがあるとき。ディレクトリを削除 |
+| 9 | Install Homebrew casks | `homebrew_cask` | `homebrew_casks` を 1 件ずつ。パスワードがあれば `SUDO_ASKPASS` を設定（`--check` を除く）。`ignore_errors: true` |
+| 10 | Remove askpass work directory | `file` | 7 を実行したとき。ディレクトリを削除 |
 | 11 | Get Homebrew prefix | `command` | `brew --prefix` |
 | 12 | Add OpenJDK versions to jenv | `command` | 5 の各 formula に `jenv add <prefix>/opt/<formula>/libexec/openjdk.jdk/Contents/Home` |
 
@@ -254,7 +257,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | 10 〜 11 | `command` / `shell` | `sysctl -n hw.model` と、`ioreg` から取った `IOPlatformSerialNumber`（`macos_hostname_manage` のとき） |
 | 12 〜 13 | `set_fact` | デバイス名の判定とホスト名の生成（下記） |
 | 14 〜 15 | `command` | `scutil --get` で現在値を取得し、異なるものだけ `scutil --set` |
-| 16 | `blockinfile` | `/etc/hosts` の管理ブロック（`become: true`、`macos_internal_dns_entries` が空でないとき） |
+| 16 | `blockinfile` | `/etc/hosts` の管理ブロック（`become: true`、`macos_internal_dns_entries` が空でないとき。パスワードが空の `--check` では飛ばす） |
 | 17 〜 18 | `command` | `killall Finder` / `killall Dock`（`ignore_errors`、`changed_when: false`） |
 
 設定値の詳細は [catalog.md](catalog.md) の「管理対象の設定」を参照してください。
@@ -301,7 +304,7 @@ flowchart TD
 | `macos_key_repeat_rate` | `2` | キーリピート速度 |
 | `macos_key_repeat_delay` | `15` | キーリピート開始までの遅延 |
 | `macos_dock_autohide` | `true` | Dock を自動的に隠す |
-| `macos_dock_icon_size` | `48` | Dock のアイコンサイズ。`osx_defaults` を `type: int` で使っているため、既存値が float だと失敗する（ISS-005） |
+| `macos_dock_icon_size` | `48` | Dock のアイコンサイズ。Dock が float で保存していても止まらないよう、`check_type: false` を指定している |
 | `macos_screenshots_dir` | `~/Desktop/screenshots` | スクリーンショットの保存先 |
 | `macos_hostname_manage` | `true` | ホスト名を管理するか |
 | `macos_hostname_device_name` | `""` | デバイス名の上書き（空なら `hw.model` から判定） |

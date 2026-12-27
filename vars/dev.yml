@@ -16,7 +16,7 @@ homebrew_packages_dev_extra:
   # クラウド / k8s / IaC
   - argocd
   - helm
-  - packer
+  - hashicorp/tap/packer
   - tenv
   # ビルド / 言語ツール（node / nodenv / jenv / uv は共通へ移動済み）
   - automake

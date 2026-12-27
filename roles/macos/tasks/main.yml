@@ -47,6 +47,8 @@
     key: tilesize
     type: int
     value: "{{ macos_dock_icon_size }}"
+    # Dock は大きさを float で保存することがある。型の不一致で止めない。
+    check_type: false
 
 - name: Create screenshots directory
   ansible.builtin.file:
@@ -65,6 +67,7 @@
   ansible.builtin.command: sysctl -n hw.model
   register: macos_hw_model_result
   changed_when: false
+  check_mode: false
   when: macos_hostname_manage
 
 - name: Get Mac serial number
@@ -72,6 +75,7 @@
     ioreg -rd1 -c IOPlatformExpertDevice | awk -F '"' '/IOPlatformSerialNumber/ { print $4; exit }'
   register: macos_serial_result
   changed_when: false
+  check_mode: false
   when: macos_hostname_manage
 
 - name: Detect Mac device name
@@ -118,6 +122,7 @@
     - LocalHostName
   register: macos_current_host_names
   changed_when: false
+  check_mode: false
   failed_when: false
   when: macos_hostname_manage
 
@@ -139,7 +144,10 @@
       {% endfor %}
     create: false
   become: true
-  when: macos_internal_dns_entries | length > 0
+  # --check でも昇格にはパスワードが要る。空のときのドライランでは飛ばす。
+  when:
+    - macos_internal_dns_entries | length > 0
+    - not (ansible_check_mode and ansible_become_password | default('') | length == 0)
 
 - name: Restart Finder
   ansible.builtin.command: killall Finder

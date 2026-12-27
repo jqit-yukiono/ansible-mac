@@ -1,4 +1,4 @@
 ---
 filezilla_enabled: false
 filezilla_url: ""
-filezilla_download_dest: "{{ ansible_env.HOME }}/Downloads/filezilla-macos.tar.bz2"
+filezilla_download_dest: "{{ ansible_facts['env']['HOME'] }}/Downloads/filezilla-macos.tar.bz2"

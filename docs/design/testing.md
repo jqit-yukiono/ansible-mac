@@ -17,7 +17,7 @@ CI は Ubuntu 上で動くため、**実機での適用は CI では検証され
 | 層 | 内容 | 実行 | 現状 |
 | --- | --- | --- | --- |
 | 1. 静的検査 | 書式・lint・構文 | CI（自動）とローカル | すべて通る（2026-11-03、PR #16） |
-| 2. ドライラン | `--check` による事前確認 | 手動 | 全体では完走しない。role 単位なら使える（ISS-007） |
+| 2. ドライラン | `--check` による事前確認 | 手動 | 完走する。dotfiles の状態に左右される（ISS-014、ISS-038） |
 | 3. 実機検証 | 実際に適用して結果を確認 | 手動 | テストケースを 4 章に定義 |
 
 自動化された実機テストはありません。実機の検証は、変更の影響範囲に応じて 4 章のケースを選んで行います。
@@ -45,11 +45,11 @@ CI は TC-04 をプロファイルなしで実行します。ローカルでは�
 
 ## 3. ドライラン（層 2）
 
-`make check-dev` / `make check-personal` は、全体では完走しません（ISS-007）。
+`make check-dev` / `make check-personal` は、パスワードを空にして実行します。
 
 | ID | 検査 | コマンド | 期待結果 | 現状 |
 | --- | --- | --- | --- | --- |
-| TC-05 | ドライラン | `make check-dev` / `make check-personal` | 完走する | **未達**（ISS-007、ISS-005） |
+| TC-05 | ドライラン | `make check-dev` / `make check-personal` | 完走する | dotfiles を除いて完走（2026-12-27、新しい Mac） |
 
 代わりに、role を絞って使います。`homebrew` モジュールの結果は常に changed になるため、差分の確認に向くのは
 `git`、`dotfiles`、`macos`（`/etc/hosts` 以外）などです。
@@ -231,7 +231,7 @@ make dotfiles && make import-settings
 git -C ~/dotfiles status -sb
 ```
 
-期待: [catalog.md](catalog.md) の 7 章の対象だけが `~/dotfiles/home/` に入る。証明書 DB、VS Code の `globalStorage`、FileZilla の `sitemanager.xml` と `queue.sqlite3` が含まれない（`~/dotfiles/home/.config/filezilla/` には `layout.xml` だけができる）。Thunderbird のファイルは、`~/dotfiles/home/Library/Thunderbird/` に作られない。
+期待: [catalog.md](catalog.md) の 7 章の対象だけが `~/dotfiles/home/` に入る。証明書 DB、VS Code の `globalStorage`、FileZilla の `layout.xml` 以外（`sitemanager.xml`、`recentservers.xml` など）が含まれない（`~/dotfiles/home/.config/filezilla/` には `layout.xml` だけができる）。Thunderbird のファイルは、`~/dotfiles/home/Library/Thunderbird/` に作られない。
 
 ### TC-20 プロファイルの差分
 
@@ -406,5 +406,7 @@ THUNDERBIRD_BACKUP_PASSWORD='...' make export-thunderbird THUNDERBIRD_EXPORT_DIR
 | 2026-12-03: 検証に使った Mac の実プロファイルを、別のディレクトリへ書き出し | 368 項目を書き出し、パスワード・トークンらしい項目と絶対パスは 0 件。実プロファイルは変更されていない（`find -newer` で確認） |
 | 2026-12-03: `thunderbird` role を、合成したプロファイルと偽の `HOME` で実行 | 1 回目は changed 2、2 回目は changed 0、`--check` は何も書かない。ローカルフォルダーのメールが復元された |
 | 2026-12-03: 確認していないこと | 新しい Mac での実際の配布と Thunderbird の起動（アカウントが認識されるか、OAuth の再認証）、起動中の `Mail/` の書き出しの整合、`-CreateProfile` を使わない新規プロファイルの作成が Thunderbird に受け入れられること |
+| 2026-12-27: 新しい Mac（初期化直後）で `make check-personal` と `make personal` | ドライランは askpass と `/etc/hosts` で失敗（ISS-007）、本番は `vault` の未信頼の tap で停止（ISS-004） |
+| 2026-12-27: 上の 2 件と Dock の型を直し、新しい Mac で `--check --skip-tags dotfiles`、この Mac で `dev` の `--check -e dotfiles_update=false` | どちらも完走。`brew trust` の実行そのものは `--check` では確認していない |
 
-新規の Mac での通し実行（`make init` → `make dev` / `make personal`）は、2026-11-29 の時点でも実施していません。
+新規の Mac での通し実行は、2026-12-27 の時点で完了していません。

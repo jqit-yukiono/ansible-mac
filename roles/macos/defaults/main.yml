@@ -6,7 +6,7 @@ macos_key_repeat_rate: 2
 macos_key_repeat_delay: 15
 macos_dock_autohide: true
 macos_dock_icon_size: 48
-macos_screenshots_dir: "{{ ansible_env.HOME }}/Desktop/screenshots"
+macos_screenshots_dir: "{{ ansible_facts['env']['HOME'] }}/Desktop/screenshots"
 macos_hostname_manage: true
 macos_hostname_device_name: ""
 macos_hostname_purpose: ""

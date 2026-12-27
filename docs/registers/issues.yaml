@@ -52,14 +52,15 @@ issues:
     title: サードパーティ tap の formula が、信頼設定なしでは読み込めない
     severity: high
     type: bug
-    confirmation: suspected
-    status: open
+    confirmation: confirmed
+    status: fixed
     evidence:
       - "vars/dev.yml:19 の packer は homebrew/core になく hashicorp/tap に解決される"
       - "この Mac（Homebrew 7.0.17）で brew info --formula packer が Refusing to load formula ... from untrusted tap"
       - "roles/homebrew/tasks/main.yml:19 は一覧をまとめて導入する。tap を信頼する処理はリポジトリにない"
+      - "2026-12-27 に新しい Mac の make personal が、hashicorp/tap/vault の Refusing to load で停止した（再現）"
     impact: 新しい Mac では formula の導入タスクが失敗し、以降の role が実行されない可能性がある（playbook では未再現）
-    fix: 必要な formula を brew trust で信頼するタスクを追加するか、packer の導入方法を見直す。新しい環境で再現を確認する
+    fix: "homebrew role が、完全修飾名で指定した formula を brew trust してから導入する。packer も完全修飾名にした"
     components: [CMP-004, CMP-003]
     prs: []
   - id: ISS-005
@@ -68,12 +69,13 @@ issues:
     severity: high
     type: bug
     confirmation: confirmed
-    status: open
+    status: fixed
     evidence:
       - "roles/macos/tasks/main.yml:44"
       - "この Mac の defaults read-type com.apple.dock tilesize は float（2026-11-29）。2026-10-24 の --check で失敗を確認"
+      - "2026-12-27 にこの Mac の --check で同じ失敗を再現し、check_type: false の後は完走した"
     impact: play が停止し、macos role の残り（ホスト名、/etc/hosts など）と後続の git / dotfiles / mcp が実行されない
-    fix: "type: float にするか check_type: false を指定する。int で保存された環境でも確認する"
+    fix: "Set Dock icon size に check_type: false を指定した"
     components: [CMP-009]
     prs: []
   - id: ISS-006
@@ -96,14 +98,13 @@ issues:
     severity: high
     type: bug
     confirmation: confirmed
-    status: open
+    status: fixed
     evidence:
       - "roles/homebrew/tasks/main.yml:57（check モードでは tempfile の path が未定義。2026-10-24 に確認）"
       - "roles/macos/tasks/main.yml の /etc/hosts タスクは check モードでも昇格が必要（2026-10-24 に確認）"
+      - "2026-12-27 に新しい Mac の make check-personal で 2 通りの失敗を再現し、修正後は dotfiles を除いて完走した"
     impact: 実機に適用する前の確認ができない
-    fix: >-
-      askpass のタスクに when: not ansible_check_mode を付ける。読み取りの command に check_mode: false を付ける。
-      update_homebrew を check モードで外す
+    fix: "askpass のタスクは --check で飛ばし、パスワードが空の --check では /etc/hosts を飛ばす。読み取りの command は --check でも実行する"
     components: [CMP-004, CMP-009, CMP-001]
     prs: []
   - id: ISS-008
@@ -173,15 +174,17 @@ issues:
     components: [CMP-009]
     prs: []
   - id: ISS-014
-    title: 設定の取り込み後は、dotfiles の更新が失敗する可能性がある
+    title: dotfiles に未コミットの変更があると、dotfiles の更新が失敗する
     severity: medium
     type: bug
-    confirmation: suspected
+    confirmation: confirmed
     status: open
-    evidence: ["scripts/import-app-settings.sh:22", "roles/dotfiles/tasks/main.yml:7"]
-    impact: >-
-      取り込みで ~/dotfiles に未コミットの変更ができると、git モジュールの更新が失敗する可能性がある（未再現）
-    fix: 再現を確認する。取り込み先を分けるか、更新前に未コミットの変更を知らせる
+    evidence:
+      - "scripts/import-app-settings.sh:22"
+      - "roles/dotfiles/tasks/main.yml:7"
+      - "2026-12-27 にこの Mac（~/.zshrc に未コミットの変更）の --check が Local modifications exist で失敗した"
+    impact: ~/dotfiles に未コミットの変更があると、git モジュールの更新が失敗し、後続の role が実行されない
+    fix: 更新の前に未コミットの変更を知らせて、更新だけを飛ばす
     components: [CMP-011, CMP-013]
     prs: []
   - id: ISS-015
@@ -427,4 +430,19 @@ issues:
     impact: コードに指摘がなくても VERDICT が REQUEST_CHANGES になり、自動マージされない
     fix: jenkins-cli の PR 377（2026-11-30 にマージ）で、そのビルドの verify ディレクトリを検査対象から外した
     components: [CMP-016]
+    prs: []
+  - id: ISS-038
+    title: 新しい Mac では、非公開の dotfiles を clone する認証がなく止まる
+    severity: medium
+    type: missing
+    confirmation: confirmed
+    status: open
+    evidence:
+      - "2026-12-27 に新しい Mac で、非公開の dotfiles の読み取りが認証なしで失敗した（--check の dotfiles role も同じ）"
+      - "group_vars/all.yml:119"
+    impact: dotfiles role で play が止まり、mcp と thunderbird が実行されない。personal には gh も入らない
+    fix: >-
+      実行前に GitHub の認証を済ませる（運用手順 2.1 に追記した）。
+      gh を共通の formula にするかは決めていない
+    components: [CMP-011, CMP-001]
     prs: []

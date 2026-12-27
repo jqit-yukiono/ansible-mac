@@ -70,5 +70,20 @@ find "${HOME}/Library/Preferences" -maxdepth 1 -type f -iname '*eclipse*' -print
     copy_file "${preference_file}" "Library/Preferences/$(basename "${preference_file}")"
   done
 
+# Earlier versions copied whole directories. Files that are no longer imported stay in the
+# dotfiles checkout until someone removes them, so point them out.
+leftovers=()
+while IFS= read -r -d '' leftover; do
+  leftovers+=("${leftover}")
+done < <(find "${DOTFILES_HOME}/.config/filezilla" -mindepth 1 -maxdepth 1 ! -name layout.xml -print0 2>/dev/null)
+if [[ -e "${DOTFILES_HOME}/Library/Thunderbird" ]]; then
+  leftovers+=("${DOTFILES_HOME}/Library/Thunderbird")
+fi
+if ((${#leftovers[@]} > 0)); then
+  log "warning: these are no longer imported and may hold credentials. Check and remove them:"
+  printf '  %s\n' "${leftovers[@]}"
+  log "If they were ever committed, they stay in the git history: change the passwords as well."
+fi
+
 log "==> Done"
 log "Review ${DOTFILES_HOME} before committing. Secrets such as cert DBs, mail stores, FileZilla servers, and VS Code globalStorage are intentionally skipped. Thunderbird: make export-thunderbird."

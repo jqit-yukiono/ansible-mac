@@ -114,10 +114,10 @@
 
 | ID | 基準 | 現状 |
 | --- | --- | --- |
-| AC-01 | 初期状態の Mac で `make init` と `make dev` が完了し、`dev` の導入物が揃う | 未検証。検証に使った Mac では `macos` role が Dock の設定で失敗した（ISS-005） |
+| AC-01 | 初期状態の Mac で `make init` と `make dev` が完了し、`dev` の導入物が揃う | 未検証 |
 | AC-02 | 同様に `make init` と `make personal` が完了し、`personal` の導入物が揃う | 未検証 |
 | AC-03 | 同じコマンドを再実行しても、破壊的な変更がなく、changed が想定の範囲に収まる | 未検証 |
-| AC-04 | `make check-dev` / `make check-personal` が完走する | **未達**（ISS-007、ISS-005） |
+| AC-04 | `make check-dev` / `make check-personal` が完走する | 条件付きで達成（2026-12-27）。dotfiles を clone できないとき（ISS-038）や、未コミットの変更があるとき（ISS-014）は止まる |
 | AC-05 | CI の静的検査がすべて通る | 達成。PR #16（2026-11-03）で `ansible-lint` の 3 件を解消し、CI がすべて通った |
 | AC-06 | 秘密情報がログ・リポジトリ・設定ファイルに残らない | 未解消の課題がある（ISS-020） |
 | AC-07 | 新版の通知から追従 PR の作成までが自動で行われる | 達成（2026-11-29、手動の dispatch で確認）。ISS-001 を直した後に Jenkins が送った実例は、まだない |
