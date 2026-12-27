@@ -45,6 +45,8 @@ PASSWORD_ENV = "THUNDERBIRD_BACKUP_PASSWORD"
 LOCAL_DATA_FILE = "local-data.tar.gz.enc"
 RESTORED_MARKER = ".ansible-local-data-restored"
 PROFILE_NAME = "default-release"
+# Thunderbird's hash of its install directory, for /Applications/Thunderbird.app (the cask).
+INSTALL_HASH = "712DAF5A23ABECDC"
 PBKDF2_ITERATIONS = "600000"
 
 EXIT_USAGE = 2
@@ -227,14 +229,43 @@ def create_profile(root):
     suffix = "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(8))
     relative = "Profiles/%s.%s" % (suffix, PROFILE_NAME)
     (root / relative).mkdir(parents=True, exist_ok=True)
-    ini = root / "profiles.ini"
-    if ini.exists():
-        shutil.copy2(ini, str(ini) + ".bak-" + time.strftime("%Y%m%d%H%M%S"))
-    ini.write_text(
-        "[General]\nStartWithLastProfile=1\nVersion=2\n\n"
-        "[Profile0]\nName=%s\nIsRelative=1\nPath=%s\nDefault=1\n" % (PROFILE_NAME, relative)
-    )
+    # "Default=1" alone is not enough: without an entry for its install, Thunderbird creates
+    # another, empty profile at the first start and uses that one.
+    install = "Default=%s\nLocked=1\n" % relative
+    contents = {
+        "profiles.ini": "[General]\nStartWithLastProfile=1\nVersion=2\n\n"
+        "[Profile0]\nName=%s\nIsRelative=1\nPath=%s\nDefault=1\n\n"
+        "[Install%s]\n%s" % (PROFILE_NAME, relative, INSTALL_HASH, install),
+        "installs.ini": "[%s]\n%s" % (INSTALL_HASH, install),
+    }
+    for name, content in contents.items():
+        ini = root / name
+        if ini.exists():
+            shutil.copy2(ini, str(ini) + ".bak-" + time.strftime("%Y%m%d%H%M%S"))
+        ini.write_text(content)
     return root / relative
+
+
+def ensure_install_default(root, profile, check):
+    """Name an unstarted profile as the default of the install, when no default is named yet.
+
+    Profiles made by earlier versions of this script only had "Default=1". Returns True when a
+    change is needed (or was made).
+    """
+    profiles_ini = root / "profiles.ini"
+    text = profiles_ini.read_text(errors="replace") if profiles_ini.is_file() else ""
+    if "[Install%s]" % INSTALL_HASH in text or profile.parent != root / "Profiles":
+        return False
+    if check:
+        return True
+    entry = "Default=Profiles/%s\nLocked=1\n" % profile.name
+    installs_ini = root / "installs.ini"
+    installs = installs_ini.read_text(errors="replace") if installs_ini.is_file() else ""
+    write_atomic(profiles_ini, text.rstrip("\n") + "\n\n[Install%s]\n%s" % (INSTALL_HASH, entry))
+    if "[%s]" % INSTALL_HASH not in installs:
+        head = installs.rstrip("\n") + "\n\n" if installs.strip() else ""
+        write_atomic(installs_ini, head + "[%s]\n%s" % (INSTALL_HASH, entry))
+    return True
 
 
 def write_atomic(path, text):
@@ -393,6 +424,14 @@ def cmd_apply(args):
     if profile is not None and (profile / target_name).is_file():
         old = (profile / target_name).read_text(errors="replace")
     changed = profile is None or old != new
+    # A new profile gets the entry from create_profile. An older, unstarted one may lack it.
+    named = (
+        profile is not None
+        and not has_started(profile)
+        and ensure_install_default(root, profile, args.check)
+    )
+    if named:
+        log("named the profile as the default of this Thunderbird install")
     if changed and not args.check:
         if profile is None:
             profile = create_profile(root)
@@ -406,7 +445,7 @@ def cmd_apply(args):
         write_atomic(target, new)
         if is_running():
             log("Thunderbird is running. The settings apply at the next start.")
-    log("changed=" + ("true" if changed else "false"))
+    log("changed=" + ("true" if changed or named else "false"))
     return 0
 
 

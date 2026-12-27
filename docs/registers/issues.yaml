@@ -448,3 +448,15 @@ issues:
       gh を共通の formula にするかは決めていない
     components: [CMP-011, CMP-001]
     prs: []
+  - id: ISS-039
+    title: 配った Thunderbird のプロファイルが、初回起動で使われない
+    severity: high
+    type: bug
+    confirmation: confirmed
+    status: fixed
+    evidence:
+      - "2026-12-27 に新しい Mac で、Thunderbird が別の default-release-1 を作り、インストールの既定にした"
+    impact: 配った設定と復元したデータが、空の画面の裏に残って使われない
+    fix: プロファイルを作るときに、インストールごとの既定を profiles.ini と installs.ini に書く
+    components: [CMP-019]
+    prs: []

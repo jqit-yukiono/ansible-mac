@@ -379,7 +379,7 @@ flowchart TD
 - **seed（既定）:** 起動したことがないプロファイルの `prefs.js` に書く。起動後は Thunderbird が `prefs.js` を管理するので、あとで足したアカウントは消えない。起動済みのプロファイルには何も書かない（`enforce` が残した管理下の `user.js` があれば削除する）。
 - **enforce:** `user.js` に書き、起動のたびに書き出した値へ戻す。
 - **起動済みの判定:** `times.json`、`compatibility.ini`、`key4.db`、`cert9.db`、`places.sqlite`、`xulstore.json`、`extensions.json` のどれかがあれば起動済み（`prefs.js` の有無では判定しない。seed が `prefs.js` を作るため）。
-- プロファイルがなければ、`Profiles/<ランダム>.default-release` と `profiles.ini` を作る（`-CreateProfile` は使わない。起動中でも動くため）。`profiles.ini` にプロファイルがあるのに既定が決まらないときは、`profiles.ini` を置き換えずに停止する。`thunderbird_profile`（`--profile`）でディレクトリ名を指定する。
+- プロファイルがなければ、`Profiles/<ランダム>.default-release` 、`profiles.ini`、`installs.ini` を作る。インストールごとの既定（`/Applications/Thunderbird.app` の値）も書く。無いと、Thunderbird は初回起動で別の空のプロファイルを作って使う（`-CreateProfile` は使わない。起動中でも動くため）。`profiles.ini` にプロファイルがあるのに既定が決まらないときは、`profiles.ini` を置き換えずに停止する。`thunderbird_profile`（`--profile`）でディレクトリ名を指定する。
 - **起動中の動作:** `user.js` の配置は起動中でも行う（反映は次の起動）。ローカルデータの復元は、起動中は止める（終了コード 3）。`thunderbird_quit_running: true` なら、終了を依頼して待つ。
 - **ローカルデータの復元:** 起動したことがないプロファイルにだけ行う。既存のファイルは上書きしない。終了を依頼したあとは、起動済みでないかを確認し直す。済みの印（`.ansible-local-data-restored`）を置く。
 - **失敗の扱い:** パスワードが違う、アーカイブが壊れている（終了コード 5）ときは、role を失敗にする。パスワードがない、起動済み（4）、起動中（3）は、理由を表示して先へ進む。

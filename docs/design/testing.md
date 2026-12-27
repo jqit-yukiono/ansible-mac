@@ -409,5 +409,6 @@ THUNDERBIRD_BACKUP_PASSWORD='...' make export-thunderbird THUNDERBIRD_EXPORT_DIR
 | 2026-12-27: 新しい Mac（初期化直後）で `make check-personal` と `make personal` | ドライランは askpass と `/etc/hosts` で失敗（ISS-007）、本番は `vault` の未信頼の tap で停止（ISS-004） |
 | 2026-12-27: 上の 2 件と Dock の型を直し、新しい Mac で `--check --skip-tags dotfiles`、この Mac で `dev` の `--check -e dotfiles_update=false` | どちらも完走。`brew trust` の実行そのものは `--check` では確認していない |
 | 2026-12-27: 新しい Mac で `make personal`（ホスト名が未設定の状態） | `Set Mac host names` が `Permission denied` で停止（ISS-013）。`become: true` を付けた |
+| 2026-12-27: 新しい Mac で Thunderbird の配布と復元 | 14 ファイルを復元した。初回起動で別の空のプロファイルが使われた（ISS-039）。インストールごとの既定を手で直すと、アカウントが表示された。修正後のスクリプトでの実機確認は未実施 |
 
 新規の Mac での通し実行は、2026-12-27 の時点で完了していません。
