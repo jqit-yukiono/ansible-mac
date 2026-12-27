@@ -1,0 +1,35 @@
+docs/design/detailed-design.md
+  s_2d92bd0de0c146::t_ac2bc0480922ca 382
+scripts/thunderbird.py
+  s_2d92bd0de0c146::t_050648d87e8346 48-49
+  s_2d92bd0de0c146::t_2000bff26c2b71 232-245
+  s_2d92bd0de0c146::t_696c7fd8d71e2d 428-434
+  s_2d92bd0de0c146::t_0169c15b3a6d59 249-270,427,448
+docs/design/testing.md
+  s_2d92bd0de0c146::t_ac2bc0480922ca 412
+docs/registers/issues.yaml
+  s_2d92bd0de0c146::t_ac2bc0480922ca 451-462
+docs/registers/changes.yaml
+  s_2d92bd0de0c146::t_ac2bc0480922ca 532-542
+docs/design/operations.md
+  s_2d92bd0de0c146::t_0169c15b3a6d59 197
+scripts/test_thunderbird.py
+  s_2d92bd0de0c146::t_5c4bb7a74af13d 120-128
+  s_2d92bd0de0c146::t_0169c15b3a6d59 129-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9ad4eff820e3db3125aaeb0d29841b8a73f130c",
+  "prompts": {},
+  "sessions": {
+    "s_2d92bd0de0c146": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1440549c-dcd4-4a35-9b70-7f7ac7c98177",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
