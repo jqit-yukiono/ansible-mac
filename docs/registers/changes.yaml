@@ -511,3 +511,21 @@ changes:
       - CMP-013
       - CMP-018
     resolved_issues: []
+  - id: CHG-049
+    date: '2026-12-27'
+    type: fix
+    summary: 新しい Mac の実行で止まる不具合と、レビューの改善案に対応する
+    commit: 1292a1c
+    pr: 33
+    components:
+      - CMP-002
+      - CMP-003
+      - CMP-004
+      - CMP-007
+      - CMP-008
+      - CMP-009
+      - CMP-011
+      - CMP-013
+      - CMP-018
+      - CMP-019
+    resolved_issues: []

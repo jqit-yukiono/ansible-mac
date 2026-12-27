@@ -134,7 +134,7 @@ scutil --get ComputerName; scutil --get HostName; scutil --get LocalHostName
 ```
 
 期待: 3 つとも同じ値で、`<デバイス名><用途名><シリアル>` の形式（大文字英数字のみ）。`dev` は `...DEV...`、`personal` は `...OA...` を含む。
-あわせて、**`sudo` の資格情報がない状態で `scutil --set` が通ること**を確認する（`become` を指定していないため）。
+`scutil --set` は `become: true` で実行するので、名前が違う Mac では実行時のパスワードが要る。
 
 ### TC-10 macOS 設定
 
@@ -408,5 +408,6 @@ THUNDERBIRD_BACKUP_PASSWORD='...' make export-thunderbird THUNDERBIRD_EXPORT_DIR
 | 2026-12-03: 確認していないこと | 新しい Mac での実際の配布と Thunderbird の起動（アカウントが認識されるか、OAuth の再認証）、起動中の `Mail/` の書き出しの整合、`-CreateProfile` を使わない新規プロファイルの作成が Thunderbird に受け入れられること |
 | 2026-12-27: 新しい Mac（初期化直後）で `make check-personal` と `make personal` | ドライランは askpass と `/etc/hosts` で失敗（ISS-007）、本番は `vault` の未信頼の tap で停止（ISS-004） |
 | 2026-12-27: 上の 2 件と Dock の型を直し、新しい Mac で `--check --skip-tags dotfiles`、この Mac で `dev` の `--check -e dotfiles_update=false` | どちらも完走。`brew trust` の実行そのものは `--check` では確認していない |
+| 2026-12-27: 新しい Mac で `make personal`（ホスト名が未設定の状態） | `Set Mac host names` が `Permission denied` で停止（ISS-013）。`become: true` を付けた |
 
 新規の Mac での通し実行は、2026-12-27 の時点で完了していません。

@@ -130,6 +130,8 @@
   ansible.builtin.command: "scutil --set {{ item.item }} {{ macos_generated_host_name }}"
   loop: "{{ macos_current_host_names.results }}"
   changed_when: item.stdout != macos_generated_host_name
+  # scutil --set は管理者でも昇格が要る（無いと Permission denied）。
+  become: true
   when:
     - macos_hostname_manage
     - item.stdout != macos_generated_host_name

@@ -256,7 +256,7 @@ ansible-playbook site.yml --tags mcp           # make ターゲットがない�
 | 8 〜 9 | `file` / `osx_defaults` | スクリーンショットの保存先を作成して設定 |
 | 10 〜 11 | `command` / `shell` | `sysctl -n hw.model` と、`ioreg` から取った `IOPlatformSerialNumber`（`macos_hostname_manage` のとき） |
 | 12 〜 13 | `set_fact` | デバイス名の判定とホスト名の生成（下記） |
-| 14 〜 15 | `command` | `scutil --get` で現在値を取得し、異なるものだけ `scutil --set` |
+| 14 〜 15 | `command` | `scutil --get` で現在値を取得し、異なるものだけ `scutil --set`（`become: true`） |
 | 16 | `blockinfile` | `/etc/hosts` の管理ブロック（`become: true`、`macos_internal_dns_entries` が空でないとき。パスワードが空の `--check` では飛ばす） |
 | 17 〜 18 | `command` | `killall Finder` / `killall Dock`（`ignore_errors`、`changed_when: false`） |
 
